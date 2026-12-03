@@ -19,7 +19,8 @@ const moonStage = join(output, 'moon-texture-package');
 const release = join(output, 'release');
 const manifest = JSON.parse(await readFile(join(sdk, 'package.json'), 'utf8'));
 const version = manifest.version;
-assert.match(version, /^\d+\.\d+\.\d+$/);
+// A release version, or a -dev placeholder between releases (the release workflow refuses it).
+assert.match(version, /^\d+\.\d+\.\d+(-dev)?$/);
 const tsc = join(dirname(require.resolve('typescript/package.json')), 'bin/tsc');
 const npm = process.env.npm_execpath;
 assert(npm, 'Run npm run sdk:build to use the lockfile npm toolchain.');

@@ -60,7 +60,7 @@ than exact except for the Moon portrait and the minimal map.
 `shadeMoon()` in `src/moment/moonPhase.ts` evaluates every disc pixel exactly, with per-row and
 per-column terms precomputed, interpolated tables for the photometric response (`t^0.45`), `atan`
 (after octant reduction) and `asin` (`Math.asin` where the sine of the latitude exceeds 0.95),
-32-bit texel reads, and whole-pixel writes for the backdrop and the shadow. The 0.3.0 loop is frozen in
+32-bit texel reads, and whole-pixel writes for the backdrop and the shadow. The loop before this optimisation (commit b144460) is frozen in
 `tests/fixtures/moonPhaseReference.ts`; `tests/moonPhasePixels.test.ts` requires every RGB channel
 within 1 and identical alpha across phases, orientations, backgrounds, earthshine and sizes, with a
 random-noise texture as the worst case. Interpolating texture coordinates between alternate pixels

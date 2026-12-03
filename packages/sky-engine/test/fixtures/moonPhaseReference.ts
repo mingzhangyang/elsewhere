@@ -1,4 +1,4 @@
-// Frozen copy of the Sky Engine 0.3.0 lunar portrait pixel loop (packages/sky-engine/src/moment/
+// Frozen copy of the earlier Sky Engine lunar portrait pixel loop (packages/sky-engine/src/moment/
 // moonPhase.ts at commit b144460). It is the reference the optimised renderer is compared with in
 // test/moonPhasePixels.test.ts. Do not edit or "optimise" this file: it defines the expected output.
 import type { MomentSnapshot } from '../../src/contracts';
