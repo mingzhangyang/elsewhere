@@ -6,7 +6,7 @@ import { moonPortraitPixels } from '../src/moment/moonPhase';
 import { referenceMoonPixels, type ReferenceTexture } from './fixtures/moonPhaseReference';
 
 // The optimised lunar renderer (lookup tables, hoisted row and column terms, whole-pixel writes)
-// must match the frozen 0.3.0 pixel loop: every RGB channel within 1, alpha identical.
+// must match the frozen earlier pixel loop: every RGB channel within 1, alpha identical.
 const location = {
   id: 'test',
   latitude: 39.14,

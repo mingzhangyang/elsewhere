@@ -3,14 +3,20 @@
 All notable changes to `@orangely/sky-engine`. Versions follow [Semantic Versioning](https://semver.org/);
 each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (no npm registry).
 
-## 0.4.0 — unreleased
+## Unreleased
 
-Performance and runtime environments (improvement plan phase 3), and instanced star catalogs, a
-separately testable package and shared regression fixtures (phase 4). Backward compatible: the stable API only gains exports and
-accepts wider parameter types. Main-thread rendering output is unchanged, except that the Moon
+Everything since 0.2.0, to be released together. The version number is set when the release is
+prepared, after the remaining work; until then the package version is a `-dev` placeholder and is not
+tagged. The release contains one incompatible API change: read
+[Migrating from 0.2.x](#migrating-from-02x) before upgrading.
+
+### Performance, runtime environments and catalogs (phases 3 and 4)
+
+Improvement plan phases 3 and 4. Backward compatible with the API below: the stable API only gains
+exports and accepts wider parameter types. Main-thread rendering output is unchanged, except that the Moon
 portrait may differ by at most 1 in an RGB channel (alpha is identical).
 
-### Added
+#### Added
 
 - **Rendering in a Worker.** `renderIllustration`, `renderSkyChart`, `renderMinimalSkyMap` and
   `renderMoonPhase` accept an `OffscreenCanvas` as well as an `HTMLCanvasElement`, and
@@ -38,18 +44,18 @@ portrait may differ by at most 1 in an RGB channel (alpha is identical).
   and `DomImage`. The declarations compile in a Worker-only TypeScript project without the DOM
   library; `sdk:build` checks this with a strict `WebWorker` consumer.
 
-### Changed
+#### Changed
 
 - The Moon portrait renders about 2.4 to 2.5 times faster (`npm run sdk:bench`, medians of three
   runs on the same machine: 1319 → 519 ms at 4096 px, 358 → 149 ms at 2048 px): per-row and
   per-column terms are computed once, and `Math.pow`, `Math.atan2` and `Math.asin` in the pixel loop
-  are replaced by interpolated tables. A frozen copy of the 0.3.0 pixel loop is the test reference:
+  are replaced by interpolated tables. A frozen copy of the previous pixel loop is the test reference:
   RGB channels stay within 1, alpha is identical.
 - A civil-time function called before any Temporal is available (for example an `advanced` function
   before `advanced.ensureTemporal()` on a runtime without a native Temporal) now throws an
   `UNSUPPORTED` `SkyEngineError` instead of a `TypeError`.
 
-### Build and documentation
+#### Build and documentation
 
 - `npm run sdk:build` builds both modules, checks that only the full one bundles the polyfill, gives
   the lite module its own budgets (275,000 raw and 100,000 gzip bytes), and checks that both have the
@@ -61,13 +67,13 @@ portrait may differ by at most 1 in an RGB channel (alpha is identical).
   `@js-temporal/polyfill`. `npm run sdk:fixtures` regenerates the shared fixtures; the build checks
   them against both installed builds.
 
-## 0.3.0 — unreleased
+### Public API (phase 1, incompatible)
 
-The one planned incompatible release: it settles the public API before now-and-more adopts the
-engine. Rendering output is unchanged (the existing pixel tests pass with the same tolerances).
+Improvement plan phase 1, the one planned incompatible change: it settles the public API before
+now-and-more adopts the engine. Rendering output is unchanged (the existing pixel tests pass with the same tolerances).
 Read [Migrating from 0.2.x](#migrating-from-02x) before upgrading.
 
-### Changed (breaking)
+#### Changed (breaking)
 
 - **Two API layers.** The package root is now the stable API. Lower-level building blocks moved to
   the `advanced` namespace (`import { advanced } from '@orangely/sky-engine'`), marked
@@ -95,7 +101,7 @@ Read [Migrating from 0.2.x](#migrating-from-02x) before upgrading.
   to `renderIllustration` or `renderMoonPhase`, even if no loader runs (it used to be checked only
   when a loader was called). `paintIllustrationPanel` rejects an unknown `landscape`.
 
-### Added
+#### Added
 
 - `SkyEngineError` and the `SkyEngineErrorCode` type.
 - `getStarCatalog()` and `getPatterns()`: the installed catalog and built-in patterns, frozen once at
@@ -105,25 +111,25 @@ Read [Migrating from 0.2.x](#migrating-from-02x) before upgrading.
 - Type exports for `IllustrationDetails`, `IllustrationText` and `LandscapeSeason` at the root (they
   are part of the stable option types).
 
-### Build and documentation
+#### Build and documentation
 
 - `api-exports.json` records the root exports and the `advanced.<name>` members; any change fails
   `npm run sdk:build`. The NodeNext consumer and the Node smoke test cover the namespace, the
   read-only accessors and every error code.
 - `API.md` is split into the stable API and the advanced API.
 
-### Migrating from 0.2.x
+#### Migrating from 0.2.x
 
 Upgrading from 0.2.0 also brings in the changes of
-[0.2.1](#021--not-released-separately-shipped-in-030), which was not released separately: the readable
+the [phase 0 hardening](#hardening-phase-0) below: the readable
 cross-origin Moon texture error, the documented `loadStarCatalog` behavior (one warning for an ignored
 load function, which is released once its installation settles), the runtime export lock, the README /
 API reference / changelog split and the `npm run sdk:bench` benchmark. Those changes are compatible;
-the rest of this section lists what 0.3.0 itself changes.
+the rest of this section lists what the incompatible change itself involves.
 
 Moved to `advanced` (same signatures; use `advanced.<name>`, and `advanced.<Type>` for types):
 
-| 0.2.x                                                                                                                                                                          | 0.3.0                                |
+| 0.2.x                                                                                                                                                                          | Now                                  |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------ |
 | `calculateSky`, `calculateDailyEvents`, `getPhase`, `nextBodyRise`, `ensureTemporal`                                                                                           | `advanced.calculateSky`, …           |
 | `galacticFromEquatorial`, `createSceneToGalactic`, `MILKY_WAY_SHAPE`                                                                                                           | `advanced.galacticFromEquatorial`, … |
@@ -138,7 +144,7 @@ Moved to `advanced` (same signatures; use `advanced.<name>`, and `advanced.<Type
 // 0.2.x
 import { createCoverProjection, calculateSky } from '@orangely/sky-engine';
 const { toCanvas } = createCoverProjection(scene.view, scene.aspect, width, height);
-// 0.3.0
+// now
 import { advanced } from '@orangely/sky-engine';
 const { toCanvas } = advanced.createCoverProjection(scene.view, scene.aspect, width, height);
 ```
@@ -148,7 +154,7 @@ most hosts need neither. `starCatalogLoaded()` and `awaitStarCatalog()` remain s
 
 Removed:
 
-| 0.2.x            | 0.3.0                                                 |
+| 0.2.x            | Now                                                   |
 | ---------------- | ----------------------------------------------------- |
 | `STAR_CATALOG`   | `getStarCatalog()` (call it again after installation) |
 | `CONSTELLATIONS` | `getPatterns()`                                       |
@@ -158,7 +164,7 @@ mutated them, or `HORIZON_VARIANTS`, must copy first (`[...getStarCatalog()]`).
 
 Changed errors:
 
-| 0.2.x check                                                                                                                                                                   | 0.3.0                                                               |
+| 0.2.x check                                                                                                                                                                   | Now                                                                 |
 | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `error instanceof RangeError` / `TypeError` (invalid input)                                                                                                                   | `error instanceof SkyEngineError && error.code === 'INVALID_INPUT'` |
 | `/cancelled or timed out/.test(error.message)`                                                                                                                                | `error.code === 'TIMEOUT'` or `error.code === 'CANCELLED'`          |
@@ -173,27 +179,25 @@ Options: pass `assetTimeoutMs` only with a valid value (1–30000) to `renderIll
 `renderMoonPhase`. `createSkyScene` can now take `assetTimeoutMs` and `signal`. The other option
 names and defaults are unchanged; see the shared-options table in `API.md`.
 
-## 0.2.1 — not released separately (shipped in 0.3.0)
+### Hardening (phase 0)
 
-There is no `sky-engine-v0.2.1` tag or GitHub Release; the changes below are included in 0.3.0.
-
-Backward-compatible maintenance release. No exports are added, removed or renamed, and rendering
+Backward-compatible maintenance. No exports are added, removed or renamed, and rendering
 output is unchanged.
 
-### Fixed
+#### Fixed
 
 - `renderMoonPhase` and `installMoonTexture`: when reading the pixels of an
   `HTMLImageElement` or `ImageBitmap` fails because a cross-origin image tainted the canvas, the
   engine now throws an `Error` that explains the same-origin / CORS (`crossOrigin`) requirement,
   with the original `SecurityError` as its `cause`. Other errors are rethrown unchanged.
 
-### Changed
+#### Changed
 
 - `loadStarCatalog`: behavior is unchanged (a load function passed while an installation is in
   flight or complete is ignored and not called), but it is now documented and covered by tests. A
   different function passed while an installation is in flight logs one `console.warn`.
 
-### Build and documentation
+#### Build and documentation
 
 - `npm run sdk:build` checks the installed package's runtime export names against the committed
   `api-exports.json` and fails on any difference (`SKY_ENGINE_UPDATE_API=1` updates it).
