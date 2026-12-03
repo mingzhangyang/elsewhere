@@ -3,11 +3,10 @@
 All notable changes to `@orangely/sky-engine`. Versions follow [Semantic Versioning](https://semver.org/);
 each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (no npm registry).
 
-## Unreleased
+## 0.3.0 — 2026-12-03
 
-Everything since 0.2.0, to be released together. The version number is set when the release is
-prepared, after the remaining work; until then the package version is a `-dev` placeholder and is not
-tagged. The release contains one incompatible API change: read
+Everything since 0.2.0 (improvement plan phases 0, 1, 3 and 4). This release contains one
+incompatible API change: read
 [Migrating from 0.2.x](#migrating-from-02x) before upgrading.
 
 ### Performance, runtime environments and catalogs (phases 3 and 4)
