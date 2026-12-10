@@ -143,17 +143,14 @@ describe('the nocturne', () => {
     expect(shared.length).toBeGreaterThan(5);
   });
 
-  it.each([90, 89.99, -90, -89.99, 22])(
-    'paints the town only when the horizon is visible at %s°',
-    async (altitude) => {
-      const { snapshot } = scene(night, { heading: 140, altitude, fov: 66 });
-      const { ctx, events } = recorder();
-      const canvas = { width: WIDTH, height: HEIGHT, getContext: () => ctx } as unknown as HTMLCanvasElement;
-      const framed = await renderIllustration(canvas, snapshot, { style: 'nocturne', composition: 'current' });
-      expect(framed.view).toEqual(snapshot.view);
-      expect(events.some((e) => e.op === 'branch')).toBe(altitude === 22);
-    },
-  );
+  it.each([90, 89.99, -90, -89.99, 22])('town requires a visible horizon (%s°)', async (altitude) => {
+    const { snapshot } = scene(night, { heading: 140, altitude, fov: 66 });
+    const { ctx, events } = recorder();
+    const canvas = { width: WIDTH, height: HEIGHT, getContext: () => ctx } as unknown as HTMLCanvasElement;
+    const framed = await renderIllustration(canvas, snapshot, { style: 'nocturne', composition: 'current' });
+    expect(framed.view).toEqual(snapshot.view);
+    expect(events.some((e) => e.op === 'branch')).toBe(altitude === 22);
+  });
 
   it('has a palette that brightens toward the blue hour', () => {
     const sum = (c: number[]) => c[0] + c[1] + c[2];
