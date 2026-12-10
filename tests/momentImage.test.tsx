@@ -349,30 +349,34 @@ it('finishes both no-op framing toggles with Clear Sky off', async () => {
   }
 });
 
-it('offers the nocturne as an illustrated painting at night, without horizon choices', async () => {
+it('offers the nocturne among the illustrated scenes at night', async () => {
   render(<MomentImage snapshot={snapshot} capture={capture} link="" />);
   await settle();
-  expect(screen.queryByRole('group', { name: 'Painting style' })).not.toBeInTheDocument();
+  const realisticScenes = screen.getByRole('group', { name: 'Horizon' });
+  expect(within(realisticScenes).getAllByRole('button')).toHaveLength(4);
+  expect(within(realisticScenes).queryByRole('button', { name: 'Nocturne' })).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
   await settle();
-  const painting = screen.getByRole('group', { name: 'Painting style' });
-  expect(within(painting).getByRole('button', { name: 'Watercolour' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  const scenes = screen.getByRole('group', { name: 'Horizon' });
+  expect(within(scenes).getAllByRole('button')).toHaveLength(5);
   expect(postcardInputs.at(-1)).toMatchObject({ style: 'illustrated', painting: 'watercolor' });
-  const nocturne = within(painting).getByRole('button', { name: 'Nocturne' });
+  const nocturne = within(scenes).getByRole('button', { name: 'Nocturne' });
   expect(nocturne).toBeEnabled();
   expect(screen.queryByText(/Nocturne is for twilight and night/)).not.toBeInTheDocument();
   fireEvent.click(nocturne);
   await settle();
+  expect(nocturne).toHaveAttribute('aria-pressed', 'true');
+  expect(within(scenes).getByRole('button', { name: 'Ridge' })).toHaveAttribute('aria-pressed', 'false');
   expect(postcardInputs.at(-1)).toMatchObject({
     style: 'illustrated',
     painting: 'nocturne',
     provenance: 'clear',
   });
-  expect(screen.queryByRole('group', { name: 'Horizon' })).not.toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'Object labels' })).toBeInTheDocument();
+  fireEvent.click(within(scenes).getByRole('button', { name: 'Sea' }));
+  await settle();
+  expect(postcardInputs.at(-1)).toMatchObject({ style: 'illustrated', painting: 'watercolor' });
+  expect(nocturne).toHaveAttribute('aria-pressed', 'false');
 });
 
 it('keeps the nocturne for twilight and night, and says why in daylight', async () => {
@@ -385,9 +389,8 @@ it('keeps the nocturne for twilight and night, and says why in daylight', async 
   expect(screen.queryByText(/Nocturne is for twilight and night/)).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
   await settle();
-  const painting = screen.getByRole('group', { name: 'Painting style' });
-  expect(within(painting).getByRole('button', { name: 'Nocturne' })).toBeDisabled();
+  const scenes = screen.getByRole('group', { name: 'Horizon' });
+  expect(within(scenes).getByRole('button', { name: 'Nocturne' })).toBeDisabled();
   expect(screen.getByText(/Nocturne is for twilight and night/)).toBeVisible();
-  expect(screen.getByRole('group', { name: 'Horizon' })).toBeInTheDocument();
   expect(postcardInputs.every((input) => input.painting !== 'nocturne')).toBe(true);
 });

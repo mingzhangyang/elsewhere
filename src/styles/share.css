@@ -314,8 +314,9 @@
 .moment-options .segmented.moment-types {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
-.moment-options .moment-paintings {
+.moment-options .segmented.five {
   grid-column: 1 / -1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
 }
 .moment-options .segmented.moment-types button {
   white-space: nowrap;

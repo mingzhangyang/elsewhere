@@ -221,7 +221,7 @@ test('a failed Moon texture keeps the SVG inspector fallback', async ({ page }, 
   await expect(page.getByRole('button', { name: 'Retry image' })).toBeVisible();
 });
 
-test('paints an illustrated nocturne at night and keeps that painting for twilight and night', async ({
+test('paints the illustrated nocturne scene at night and keeps it for twilight and night', async ({
   page,
 }, info) => {
   test.skip(!['chromium', 'mobile-chromium'].includes(info.project.name), 'Chromium evidence');
@@ -230,13 +230,13 @@ test('paints an illustrated nocturne at night and keeps that painting for twilig
   await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Share this sky' });
   await dialog.getByRole('button', { name: 'Illustrated', exact: true }).click();
-  const nocturne = dialog
-    .getByRole('group', { name: 'Painting style' })
-    .getByRole('button', { name: 'Nocturne' });
+  const scenes = dialog.getByRole('group', { name: 'Horizon' });
+  await expect(scenes.getByRole('button')).toHaveText(['Ridge', 'Mountains', 'Sea', 'City', 'Nocturne']);
+  const nocturne = scenes.getByRole('button', { name: 'Nocturne' });
   await expect(nocturne).toBeEnabled();
   await nocturne.click();
   await expect(nocturne).toHaveAttribute('aria-pressed', 'true');
-  await expect(dialog.getByRole('group', { name: 'Horizon' })).toHaveCount(0);
+  await expect(scenes.getByRole('button', { name: 'Ridge' })).toHaveAttribute('aria-pressed', 'false');
   const image = dialog.getByRole('img', { name: /^Keepsake image of the sky/ });
   await expect(image).toBeVisible({ timeout: 30000 });
   await expect(dialog.locator('.moment-preview-slot')).not.toHaveAttribute('aria-busy', 'true', {
@@ -249,7 +249,7 @@ test('paints an illustrated nocturne at night and keeps that painting for twilig
   const dayDialog = page.getByRole('dialog', { name: 'Share this sky' });
   await dayDialog.getByRole('button', { name: 'Illustrated', exact: true }).click();
   await expect(
-    dayDialog.getByRole('group', { name: 'Painting style' }).getByRole('button', { name: 'Nocturne' }),
+    dayDialog.getByRole('group', { name: 'Horizon' }).getByRole('button', { name: 'Nocturne' }),
   ).toBeDisabled();
   await expect(dayDialog.getByText(/Nocturne is for twilight and night/)).toBeVisible();
 });

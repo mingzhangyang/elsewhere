@@ -15,12 +15,7 @@ import { placeLabel } from '../i18n/names';
 import { isDeviceLocation } from '../lib/locations';
 import { labelFontReady } from '../renderer/labelFont';
 import { drawPostcard, FONT, MOMENT_STYLES, nocturneAvailable, type MomentStyle } from '../moment/postcard';
-import {
-  HORIZON_VARIANTS,
-  ILLUSTRATION_STYLES,
-  type HorizonVariant,
-  type IllustrationStyle,
-} from '../moment/scenery';
+import { HORIZON_VARIANTS, type HorizonVariant, type IllustrationStyle } from '../moment/scenery';
 import { getZonedParts } from '../domain/time';
 
 type PreviewImage = { url: string; blob: Blob };
@@ -65,8 +60,9 @@ export default function MomentImage({
   const postcard = style === 'realistic' || style === 'illustrated';
   const nocturneOffered = nocturneAvailable(snapshot.sky.sunAltitude);
   const [chosenPainting, setPainting] = useState<IllustrationStyle>('watercolor');
-  // In daylight the illustration is always the watercolour.
-  const painting: IllustrationStyle = nocturneOffered ? chosenPainting : 'watercolor';
+  // The nocturne is only an illustrated scene, and only at twilight and night.
+  const painting: IllustrationStyle =
+    style === 'illustrated' && nocturneOffered ? chosenPainting : 'watercolor';
   const [horizon, setHorizon] = useState<HorizonVariant>('ridge');
   const [clearSkyImage, setClearSkyImage] = useState(true);
   const [framing, setFraming] = useState<MomentFraming>('auto');
@@ -257,26 +253,6 @@ export default function MomentImage({
             </button>
           ))}
         </div>
-        {style === 'illustrated' && (
-          <div role="group" aria-label={copy.painting} className="segmented moment-paintings">
-            {ILLUSTRATION_STYLES.map((value) => (
-              <button
-                key={value}
-                aria-pressed={painting === value}
-                disabled={value === 'nocturne' && !nocturneOffered}
-                onClick={() => {
-                  if (painting !== value) setStatus('drawing');
-                  setPainting(value);
-                }}
-              >
-                {copy[value]}
-              </button>
-            ))}
-          </div>
-        )}
-        {style === 'illustrated' && !nocturneOffered && (
-          <p className="moment-style-note">{copy.nocturneDaylight}</p>
-        )}
         {postcard && (
           <div role="group" aria-label={copy.framing} className="segmented">
             {(['auto', 'current'] as const).map((value) => (
@@ -293,21 +269,42 @@ export default function MomentImage({
             ))}
           </div>
         )}
-        {(style === 'realistic' || (style === 'illustrated' && painting === 'watercolor')) && (
-          <div role="group" aria-label={m.moment.horizon} className="segmented four">
+        {postcard && (
+          // The illustrated scenes: the four watercolour horizons, and the nocturne's lamplit town.
+          <div
+            role="group"
+            aria-label={m.moment.horizon}
+            className={style === 'illustrated' ? 'segmented five' : 'segmented four'}
+          >
             {HORIZON_VARIANTS.map((value) => (
               <button
                 key={value}
-                aria-pressed={horizon === value}
+                aria-pressed={horizon === value && painting === 'watercolor'}
                 onClick={() => {
-                  if (horizon !== value) setStatus('drawing');
+                  if (horizon !== value || painting !== 'watercolor') setStatus('drawing');
                   setHorizon(value);
+                  setPainting('watercolor');
                 }}
               >
                 {m.moment.horizons[value]}
               </button>
             ))}
+            {style === 'illustrated' && (
+              <button
+                aria-pressed={painting === 'nocturne'}
+                disabled={!nocturneOffered}
+                onClick={() => {
+                  if (painting !== 'nocturne') setStatus('drawing');
+                  setPainting('nocturne');
+                }}
+              >
+                {copy.nocturne}
+              </button>
+            )}
           </div>
+        )}
+        {style === 'illustrated' && !nocturneOffered && (
+          <p className="moment-style-note">{copy.nocturneDaylight}</p>
         )}
         {style === 'illustrated' && (
           <label className="moment-field">
