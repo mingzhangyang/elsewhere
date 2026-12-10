@@ -7,7 +7,7 @@ import type {
 import { catalogFor, CONSTELLATIONS } from './domain/stars';
 import { frameMoment, framePattern } from './moment/framing';
 import { paintIllustrationPanel, type IllustrationPanelOptions } from './moment/panel';
-import { HORIZON_VARIANTS } from './moment/scenery';
+import { HORIZON_VARIANTS, ILLUSTRATION_STYLES } from './moment/scenery';
 import { landscapeLight, landscapeSeason, type LandscapeSeason } from './moment/seasons';
 import { loadResource, validateTimeout } from './resources';
 import { mergeLayers, validateAspect, validateView } from './validation';
@@ -116,12 +116,15 @@ export async function renderIllustration(
   const { width, height } = canvas;
   const snapshot = prepareIllustrationScene(scene, width, height, options);
   const landscape = options.landscape ?? 'ridge';
+  const style = options.style ?? 'watercolor';
+  if (!ILLUSTRATION_STYLES.includes(style)) throw invalidInput('Invalid illustration style.');
   if (!HORIZON_VARIANTS.includes(landscape)) throw invalidInput('Invalid landscape.');
   const assetTimeoutMs = validateTimeout(options.assetTimeoutMs ?? 10000);
   if (options.signal?.aborted) throw cancelled('Illustration cancelled.');
   const ctx = requireContext(canvas);
   let landscapeArt = options.landscapeArt;
-  if (landscape === 'city' || landscape === 'mountains') {
+  // The nocturne paints its own town and needs no landscape artwork.
+  if (style === 'watercolor' && (landscape === 'city' || landscape === 'mountains')) {
     const loader = options.loadLandscape;
     if (!landscapeArt && loader) {
       const request: LandscapeRequest = {

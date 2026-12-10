@@ -26,7 +26,12 @@ export {
 } from './domain/stars';
 export type { SkyBrightness } from './domain/starVisibility';
 export type { IllustrationDetails, IllustrationText } from './moment/illustration';
-export { HORIZON_VARIANTS, type HorizonVariant } from './moment/scenery';
+export {
+  HORIZON_VARIANTS,
+  ILLUSTRATION_STYLES,
+  type HorizonVariant,
+  type IllustrationStyle,
+} from './moment/scenery';
 export type {
   DomCanvas,
   DomContext2D,

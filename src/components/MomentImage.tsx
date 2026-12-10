@@ -14,7 +14,7 @@ import { useI18n } from '../i18n';
 import { placeLabel } from '../i18n/names';
 import { isDeviceLocation } from '../lib/locations';
 import { labelFontReady } from '../renderer/labelFont';
-import { drawPostcard, FONT, MOMENT_STYLES, type MomentStyle } from '../moment/postcard';
+import { drawPostcard, FONT, MOMENT_STYLES, nocturneAvailable, type MomentStyle } from '../moment/postcard';
 import { HORIZON_VARIANTS, type HorizonVariant } from '../moment/scenery';
 import { getZonedParts } from '../domain/time';
 
@@ -57,16 +57,16 @@ export default function MomentImage({
   const [renderSize, setRenderSize] = useState(512);
   const [illustrationLabels, setIllustrationLabels] = useState(false);
   const [retry, setRetry] = useState(0);
-  const postcard = style === 'realistic' || style === 'illustrated';
+  const postcard = style === 'realistic' || style === 'illustrated' || style === 'nocturne';
+  const painted = style === 'illustrated' || style === 'nocturne';
+  const nocturneOffered = nocturneAvailable(snapshot.sky.sunAltitude);
   const [horizon, setHorizon] = useState<HorizonVariant>('ridge');
   const [clearSkyImage, setClearSkyImage] = useState(true);
   const [framing, setFraming] = useState<MomentFraming>('auto');
   const imageSnapshot = useMemo(() => {
     const framed = frameMoment(momentImageSnapshot(snapshot, clearSkyImage), framing);
-    return style === 'illustrated'
-      ? { ...framed, layers: { ...framed.layers, labels: illustrationLabels } }
-      : framed;
-  }, [snapshot, clearSkyImage, framing, style, illustrationLabels]);
+    return painted ? { ...framed, layers: { ...framed.layers, labels: illustrationLabels } } : framed;
+  }, [snapshot, clearSkyImage, framing, painted, illustrationLabels]);
   const [image, setImage] = useState<PreviewImage | null>(null);
   const [pendingImage, setPendingImage] = useState<PreviewImage | null>(null);
   const [status, setStatus] = useState<'drawing' | 'failed' | 'ready'>('drawing');
@@ -234,6 +234,8 @@ export default function MomentImage({
             <button
               key={value}
               aria-pressed={style === value}
+              disabled={value === 'nocturne' && !nocturneOffered}
+              title={value === 'nocturne' && !nocturneOffered ? copy.nocturneDaylight : undefined}
               onClick={() => {
                 if (style === value) return;
                 request.current++;
@@ -242,10 +244,15 @@ export default function MomentImage({
                 setStyle(value);
               }}
             >
-              {value === 'moon' ? sdkCopy.moonStyle : m.moment.styles[value]}
+              {value === 'moon'
+                ? sdkCopy.moonStyle
+                : value === 'nocturne'
+                  ? copy.nocturne
+                  : m.moment.styles[value]}
             </button>
           ))}
         </div>
+        {!nocturneOffered && <p className="moment-style-note">{copy.nocturneDaylight}</p>}
         {postcard && (
           <div role="group" aria-label={copy.framing} className="segmented">
             {(['auto', 'current'] as const).map((value) => (
@@ -262,7 +269,7 @@ export default function MomentImage({
             ))}
           </div>
         )}
-        {postcard && (
+        {(style === 'realistic' || style === 'illustrated') && (
           <div role="group" aria-label={m.moment.horizon} className="segmented four">
             {HORIZON_VARIANTS.map((value) => (
               <button
@@ -278,7 +285,7 @@ export default function MomentImage({
             ))}
           </div>
         )}
-        {style === 'illustrated' && (
+        {painted && (
           <label className="moment-field">
             <input
               type="checkbox"

@@ -20,8 +20,12 @@ import { momentImageCopy } from './imageCopy';
  * printed, never coordinates (principle 4). Worded in the language shown when it is drawn.
  */
 
-export type MomentStyle = 'realistic' | 'illustrated';
-export const MOMENT_STYLES: MomentStyle[] = ['realistic', 'illustrated'];
+export type MomentStyle = 'realistic' | 'illustrated' | 'nocturne';
+export const MOMENT_STYLES: MomentStyle[] = ['realistic', 'illustrated', 'nocturne'];
+
+/** The nocturne is a twilight and night style: offered once the Sun is this far below the horizon. */
+export const NOCTURNE_SUN_LIMIT = -4;
+export const nocturneAvailable = (sunAltitude: number) => sunAltitude <= NOCTURNE_SUN_LIMIT;
 
 export interface PostcardInput {
   snapshot: MomentSnapshot;
@@ -120,7 +124,7 @@ export function drawPostcard({
         date: m.f.date(instant, zone),
         time: m.f.time(instant, zone),
         zone: m.f.zone(zone, instant),
-      }) + (style === 'illustrated' ? ` · ${m.moment.illustration}` : ''),
+      }) + (style !== 'realistic' ? ` · ${m.moment.illustration}` : ''),
       28,
       600,
       ink,
@@ -156,7 +160,8 @@ export function drawPostcard({
     line(
       m.moment.sentences([
         m.moment.provenance(snapshot.provenance),
-        m.moment.method({ illustrated: style === 'illustrated' }),
+        m.moment.method({ illustrated: style !== 'realistic' }),
+        ...(style === 'nocturne' ? [momentImageCopy[i18n.locale].nocturneMethod] : []),
       ]),
       20,
       400,
@@ -188,13 +193,14 @@ export function drawPostcard({
     if (horizon !== 'ridge') drawSilhouette(ctx, toCanvas, view.heading, horizon, sky.sunAltitude, skyH);
   } else {
     paintIllustrationPanel(ctx, width, skyH, snapshot, {
+      style: style === 'nocturne' ? 'nocturne' : 'watercolor',
       landscape: horizon,
       text: { object: (object) => objectName(object, i18n), pattern: (id) => m.patterns[id] },
       font: FONT,
       landscapeArt,
     });
   }
-  const painted = style === 'illustrated' || !capture;
+  const painted = style !== 'realistic' || !capture;
 
   // The target ring, as the screen draws it over the subject.
   if (subject?.kind === 'object') {
@@ -210,7 +216,7 @@ export function drawPostcard({
       const p = toCanvas(object.altitude, object.azimuth);
       const disc = ((angularDiameter(object) / view.fov) * coverH) / 2;
       const drawn =
-        style === 'illustrated' ? (object.kind === 'moon' ? 42 : object.kind === 'sun' ? 34 : 12) * unit : 0;
+        style !== 'realistic' ? (object.kind === 'moon' ? 42 : object.kind === 'sun' ? 34 : 12) * unit : 0;
       if (p.front) ring = { x: p.x, y: p.y, r: Math.max(26 * unit, disc + 10 * unit, drawn + 12 * unit) };
     }
     if (ring && painted) {

@@ -149,7 +149,7 @@ for (const { locale, shareName, styleName, styles, moonAlt, closeName } of [
     locale: 'en-US',
     shareName: 'Share this sky',
     styleName: 'Style',
-    styles: ['Realistic', 'Illustrated', 'Moon'],
+    styles: ['Realistic', 'Illustrated', 'Nocturne', 'Moon'],
     moonAlt: /^Realistic Moon/,
     closeName: 'Close sharing',
   },
@@ -157,7 +157,7 @@ for (const { locale, shareName, styleName, styles, moonAlt, closeName } of [
     locale: 'zh-CN',
     shareName: '分享这片天空',
     styleName: '风格',
-    styles: ['写实', '插画', '月相'],
+    styles: ['写实', '插画', '夜色', '月相'],
     moonAlt: /^高清真实月相/,
     closeName: '关闭分享',
   },
@@ -165,7 +165,7 @@ for (const { locale, shareName, styleName, styles, moonAlt, closeName } of [
   test.describe(`share image styles in ${locale}`, () => {
     test.use({ locale });
 
-    test('offers three styles in one row and renders a localized Moon card', async ({ page }, info) => {
+    test('offers four styles in one row and renders a localized Moon card', async ({ page }, info) => {
       test.setTimeout(60000);
       await page.goto('/?scenario=moon');
       await page.getByRole('button', { name: shareName, exact: true }).click();
@@ -219,4 +219,31 @@ test('a failed Moon texture keeps the SVG inspector fallback', async ({ page }, 
   await expect(shortcut.locator('svg')).toBeVisible();
   await shortcut.click();
   await expect(page.getByRole('button', { name: 'Retry image' })).toBeVisible();
+});
+
+test('paints a nocturne keepsake at night and keeps the style for twilight and night', async ({
+  page,
+}, info) => {
+  test.skip(!['chromium', 'mobile-chromium'].includes(info.project.name), 'Chromium evidence');
+  test.setTimeout(60000);
+  await page.goto('/?scenario=night');
+  await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share this sky' });
+  const nocturne = dialog.getByRole('button', { name: 'Nocturne' });
+  await expect(nocturne).toBeEnabled();
+  await nocturne.click();
+  await expect(nocturne).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('group', { name: 'Horizon' })).toHaveCount(0);
+  const image = dialog.getByRole('img', { name: /^Keepsake image of the sky/ });
+  await expect(image).toBeVisible({ timeout: 30000 });
+  await expect(dialog.locator('.moment-preview-slot')).not.toHaveAttribute('aria-busy', 'true', {
+    timeout: 30000,
+  });
+  await info.attach('nocturne-night.png', { body: await image.screenshot(), contentType: 'image/png' });
+
+  await page.goto('/?scenario=day');
+  await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
+  const dayDialog = page.getByRole('dialog', { name: 'Share this sky' });
+  await expect(dayDialog.getByRole('button', { name: 'Nocturne' })).toBeDisabled();
+  await expect(dayDialog.getByText(/Nocturne is for twilight and night/)).toBeVisible();
 });

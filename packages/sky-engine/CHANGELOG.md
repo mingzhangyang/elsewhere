@@ -3,6 +3,16 @@
 All notable changes to `@orangely/sky-engine`. Versions follow [Semantic Versioning](https://semver.org/);
 each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (no npm registry).
 
+## Unreleased
+
+### Added
+
+- **Nocturne illustration style.** `renderIllustration` and `paintIllustrationPanel` accept
+  `style: 'nocturne'` (default `'watercolor'`, so existing calls are unchanged): a twilight and night
+  picture of the calculated sky over a small, distant lamplit town, with a wet, reflecting square in
+  rain. It needs no artwork. New root export `ILLUSTRATION_STYLES` and type `IllustrationStyle`;
+  an unknown style is `INVALID_INPUT` (`'Invalid illustration style.'`).
+
 ## 0.3.0 — 2026-12-03
 
 Everything since 0.2.0 (improvement plan phases 0, 1, 3 and 4). This release contains one

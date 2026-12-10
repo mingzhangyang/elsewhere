@@ -14,6 +14,11 @@ export const HORIZON_VARIANTS: readonly HorizonVariant[] = Object.freeze([
   'city',
 ]);
 
+/** The illustrated styles: the watercolour picture book, or the lamplit night town (twilight and night). */
+export type IllustrationStyle = 'watercolor' | 'nocturne';
+/** The accepted `style` values. Frozen. */
+export const ILLUSTRATION_STYLES: readonly IllustrationStyle[] = Object.freeze(['watercolor', 'nocturne']);
+
 /** Deterministic noise in [0, 1) from an integer. */
 const hash = (n: number) => {
   const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;

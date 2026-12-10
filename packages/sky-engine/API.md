@@ -135,9 +135,18 @@ Shared options use the same names, types and validation everywhere they apply:
 
 #### `renderIllustration(canvas, scene, options?): Promise<MomentSnapshot>`
 
-Paints the watercolor scene over the **whole** canvas (1–4096 px per side, aspect 0.1–10) and returns
+Paints the illustration over the **whole** canvas (1–4096 px per side, aspect 0.1–10) and returns
 the composed snapshot. `RenderIllustrationOptions`:
 
+- `style`: `'watercolor'` (default) or `'nocturne'` (`ILLUSTRATION_STYLES`). The nocturne is made for
+  twilight and night: a cobalt-to-teal sky over a small, distant lamplit town with a clock tower, its
+  square wet and reflecting when `weather.precipitation` is above 0.05 mm/h (pale when it is also at
+  or below 0.5 °C). It paints its own town, so `landscape`, `landscapeArt`, `loadLandscape`,
+  `milkyWay` and `paintFinish` do not apply and no artwork is loaded. Rooftops stay under 1.95°; the
+  thin tree crowns and spire may cross the sky, and every calculated object above the rooftops is
+  painted again over them. Cloud is painted as soft masses in proportion to the cover; fainter stars
+  behind them are left out, the Sun, Moon, planets and first-magnitude stars never are. It paints a
+  daytime scene too, but it is not designed for one.
 - `composition`: `'auto'` (default), `'current'` or `{ pattern: id }`. See `prepareIllustrationScene`.
 - `layers`: overrides of the scene's layers. `patterns`: custom `IllustrationPattern[]` (at most 32
   patterns and 256 edges; an empty array disables the built-in patterns). `milkyWay`: default `true`.
@@ -148,7 +157,8 @@ the composed snapshot. `RenderIllustrationOptions`:
 - `paintFinish`: paper finish, default `true`. `text`, `font`: label wording and font family.
 - `assetTimeoutMs` (default 10000) and `signal` bound `loadLandscape`.
 
-Errors: `INVALID_INPUT` for canvas size, invalid landscape, timeout value, too many patterns/edges,
+Errors: `INVALID_INPUT` for canvas size, invalid style (`'Invalid illustration style.'`) or
+landscape, timeout value, too many patterns/edges,
 malformed patterns, edges or composition (`'Invalid illustration composition.'`), an unknown pattern
 id, or `'Canvas size changed while loading illustration resources.'`; `MISSING_ASSET`
 (`'This landscape requires decoded artwork.'`); `CANCELLED` (`'Illustration cancelled.'`,
@@ -168,9 +178,9 @@ invalid scene view or aspect.
 Paints the illustration into the top-left `width × height` region of an existing context
 (`RenderContext2D`: a `CanvasRenderingContext2D` or an `OffscreenCanvasRenderingContext2D`) without
 owning the canvas size, resetting state or loading resources. `IllustrationPanelOptions`:
-`landscape` (validated like `renderIllustration`'s), `landscapeArt` (a `RenderImage`), `text`, `font`,
-`paintFinish` (default `true`), `patterns`, `milkyWay`. Errors: `INVALID_INPUT` for an unknown
-landscape.
+`style` and `landscape` (validated like `renderIllustration`'s), `landscapeArt` (a `RenderImage`),
+`text`, `font`, `paintFinish` (default `true`), `patterns`, `milkyWay`. Errors: `INVALID_INPUT` for an
+unknown style or landscape.
 
 #### `renderSkyChart(canvas, scene, options?): SkyChartSnapshot`
 
@@ -282,6 +292,7 @@ copying. Call the function again after installation to see the catalog.
 - `validateInstant(date: Date): Date`: 1900–2100 UTC; `INVALID_INPUT`.
 - `defaultWeatherValues(): WeatherValues`: the default rendering weather.
 - `HORIZON_VARIANTS`: the frozen list `['ridge', 'mountains', 'sea', 'city']` of `landscape` values.
+- `ILLUSTRATION_STYLES`: the frozen list `['watercolor', 'nocturne']` of `style` values.
 
 ### Sky chart data
 
