@@ -150,8 +150,10 @@ the composed snapshot. `RenderIllustrationOptions`:
 - `composition`: `'auto'` (default), `'current'` or `{ pattern: id }`. See `prepareIllustrationScene`.
 - `layers`: overrides of the scene's layers. `patterns`: custom `IllustrationPattern[]` (at most 32
   patterns and 256 edges; an empty array disables the built-in patterns). `milkyWay`: default `true`.
-- `landscape`: `'ridge'` (default), `'sea'`, `'city'` or `'mountains'` (`HORIZON_VARIANTS`). The last
-  two need decoded `landscapeArt` or `loadLandscape(request: LandscapeRequest, signal)` resolving to it:
+- `landscape`: `'ridge'` (default), `'sea'`, `'city'` or `'mountains'` (`HORIZON_VARIANTS`). The city
+  is painted: a riverside skyline seen from high ground, with lit windows from dusk on. The mountains
+  need decoded `landscapeArt` or `loadLandscape(request: LandscapeRequest, signal)` resolving to it
+  (`request.landscape` is then always `'mountains'`; `'city'` stays in the type for compatibility):
   a `RenderImage`, that is a loaded `HTMLImageElement` (`complete`, non-zero `naturalWidth` and
   `naturalHeight`) or an open `ImageBitmap` (non-zero `width` and `height`; the only choice in a Worker).
 - `paintFinish`: paper finish, default `true`. `text`, `font`: label wording and font family.
@@ -369,7 +371,8 @@ available.
   scene direction.
 - `frameMoment(snapshot, mode: MomentFraming, options?)`: automatic image framing. `options`:
   `aspect` (output aspect), `milkyWay` (`false` to skip aiming at the Galaxy), `land` (`true` for
-  an image that paints the ground: keeps a wider band of it below the subject).
+  an image that paints the ground: keeps a wider band of it below the subject, and lets a strongly
+  visible Milky Way lead unless a planet brighter than magnitude −1 is up).
 
 ### Painting
 

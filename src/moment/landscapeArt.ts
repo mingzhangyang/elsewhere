@@ -1,6 +1,6 @@
 import { landscapeLight, type LandscapeSeason } from './seasons';
 
-const assets = import.meta.glob<string>('../assets/{waterfront,valley,coast}/*.webp', {
+const assets = import.meta.glob<string>('../assets/{valley,coast}/*.webp', {
   eager: true,
   import: 'default',
 });
@@ -8,13 +8,13 @@ const assets = import.meta.glob<string>('../assets/{waterfront,valley,coast}/*.w
 export { landscapeLight } from './seasons';
 
 export async function loadLandscapeArt(
-  scene: 'city' | 'mountains' | 'sea',
+  scene: 'mountains' | 'sea',
   season: LandscapeSeason,
   altitude: number,
   azimuth: number,
 ) {
   const image = new Image();
-  const folder = { city: 'waterfront', mountains: 'valley', sea: 'coast' }[scene];
+  const folder = { mountains: 'valley', sea: 'coast' }[scene];
   const light = landscapeLight(altitude, azimuth);
   image.src = assets[`../assets/${folder}/${season}-${light}.webp`];
   await image.decode();

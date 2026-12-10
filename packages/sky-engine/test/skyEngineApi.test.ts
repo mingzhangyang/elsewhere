@@ -177,7 +177,7 @@ describe('bounded resource loading', () => {
   it('rejects missing art and a cancelled load without resetting the canvas', async () => {
     const scene = await createSkyScene(options);
     const canvas = { width: 800, height: 600, getContext: () => ({}) } as unknown as HTMLCanvasElement;
-    await expect(renderIllustration(canvas, scene, { landscape: 'city' })).rejects.toThrow(/artwork/);
+    await expect(renderIllustration(canvas, scene, { landscape: 'mountains' })).rejects.toThrow(/artwork/);
     const controller = new AbortController();
     let provided: AbortSignal | undefined;
     const pending = renderIllustration(canvas, scene, {

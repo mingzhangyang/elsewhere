@@ -93,7 +93,8 @@ export default function MomentImage({
     // Keep the previous image visible while the selected variant is redrawn.
     setStatus('drawing');
     const artwork =
-      style === 'illustrated' && painting === 'watercolor' && horizon !== 'ridge'
+      // The ridge and the city are painted; the mountains and the cove use artwork.
+      style === 'illustrated' && painting === 'watercolor' && (horizon === 'mountains' || horizon === 'sea')
         ? loadLandscapeArt(
             horizon,
             landscapeSeason(imageSnapshot),

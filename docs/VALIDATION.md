@@ -235,10 +235,11 @@ The baseline was measured from the successful PR #34 CI `elsewhere-preview`
 artifact (same source tree as main merge `1c08f892`), with
 `gzipSync` default compression on emitted bytes.
 
-Strict existing gates remain total JS/JSON gzip < 500,000 B, startup gzip
+Strict existing gates remain total JS/JSON gzip < 540,000 B (raised from 500,000 B so the
+illustrated keepsakes can paint their scenery), startup gzip
 < 115,000 B, each language gzip < 15,000 B, largest raw JS chunk < 500,000 B,
 Moon image < 600,000 B, and hashed immutable production assets.
-Nonblocking warnings start if total gzip exceeds 480,000 B or the largest
+Nonblocking warnings start if total gzip exceeds 520,000 B or the largest
 raw JS chunk exceeds 480,000 B. Growth over 5,000 B from the recorded baseline
 is also warned. Re-baseline only after documenting and reviewing actual changes.
 

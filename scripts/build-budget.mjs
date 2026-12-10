@@ -4,13 +4,14 @@ import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 
 export const BUILD_LIMITS = Object.freeze({
-  totalGzip: 500000,
+  // Raised from 500,000 B for the illustrated keepsakes' painted scenery (art over size, by choice).
+  totalGzip: 540000,
   startupGzip: 115000,
   chunkRaw: 500000,
   languageGzip: 15000,
   moonRaw: 600000,
 });
-export const BUILD_WARNINGS = Object.freeze({ totalGzip: 480000, chunkRaw: 480000, growthGzip: 5000 });
+export const BUILD_WARNINGS = Object.freeze({ totalGzip: 520000, chunkRaw: 480000, growthGzip: 5000 });
 
 const isCode = (name) => /\.(js|json)$/.test(name);
 const logicalName = (name) => name.replace(/-[\w-]{8}(?=\.(?:js|json)$)/, '');

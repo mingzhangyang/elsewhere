@@ -82,11 +82,25 @@ describe('valley foreground coverage', () => {
     expect(ctx.restore).toHaveBeenCalledOnce();
   });
 
-  it('leaves city artwork as a single unmodified draw', () => {
-    const ctx = draw({ horizon: 'city' });
-    expect(ctx.drawImage).toHaveBeenCalledOnce();
-    expect(ctx.drawImage.mock.calls[0]).toHaveLength(5);
-    expect(ctx.drawImage.mock.calls[0][0]).toBe(art);
+  it('paints the city itself and ignores any artwork it is given', () => {
+    const drawImage = vi.fn();
+    let fills = 0;
+    const ctx = new Proxy(
+      {},
+      {
+        get: (_target, key) => {
+          if (key === 'drawImage') return drawImage;
+          if (key === 'fill' || key === 'fillRect') return () => fills++;
+          if (key === 'createLinearGradient' || key === 'createRadialGradient')
+            return () => ({ addColorStop: () => {} });
+          return () => {};
+        },
+        set: () => true,
+      },
+    );
+    draw({ horizon: 'city', ctx: ctx as unknown as CanvasRenderingContext2D });
+    expect(drawImage).not.toHaveBeenCalled();
+    expect(fills).toBeGreaterThan(500);
   });
 
   it('does not draw backing when artwork is unavailable', () => {

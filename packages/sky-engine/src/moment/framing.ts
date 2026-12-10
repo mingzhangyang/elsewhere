@@ -96,7 +96,7 @@ function planetView(planets: readonly WeightedPosition[], aspect: number): Camer
 }
 
 /** Find an actual above-horizon part of the Galactic plane, favouring the bright inner Galaxy. */
-function galaxyTarget(snapshot: MomentSnapshot): HorizontalPosition | undefined {
+function galaxyTarget(snapshot: MomentSnapshot): (HorizontalPosition & { share: number }) | undefined {
   const { sky, weather, skyBrightness } = snapshot;
   const share =
     milkyWayVisibility(limitingMagnitude(skyBrightness, sky.moon), sky.sunAltitude) *
@@ -116,7 +116,7 @@ function galaxyTarget(snapshot: MomentSnapshot): HorizontalPosition | undefined 
       if (!best || score > best.score) best = { altitude, azimuth, score };
     }
   }
-  return best && best.score > 0.2 ? best : undefined;
+  return best && best.score > 0.2 ? { ...best, share } : undefined;
 }
 
 /** Image-only composition. An explicitly focused and still-centered object is recorded by App as
@@ -143,10 +143,13 @@ export function frameMoment(
       const planets = sky.planets
         .filter((p) => p.visible && planetVisibilityFactors(p, sky, weather, skyBrightness).combined >= 0.2)
         .map((p) => ({ ...p, weight: 1 + clamp(-p.magnitude, 0, 4) * 0.25 }));
-      view = planetView(planets, aspect);
+      const galaxy = !layers.stars || options?.milkyWay === false ? undefined : galaxyTarget(snapshot);
+      // A painted image under a dark sky shows the Milky Way best: it leads unless a bright planet does.
+      if (land && galaxy && galaxy.share >= 0.5 && !planets.some((p) => p.magnitude < -1))
+        view = aimForAspect(galaxy, aspect);
+      view ??= planetView(planets, aspect);
       if (!view && sky.sunAltitude >= -6) view = aimForAspect(sky.sun, aspect);
       if (!view && layers.stars) {
-        const galaxy = options?.milkyWay === false ? undefined : galaxyTarget(snapshot);
         if (galaxy) view = aimForAspect(galaxy, aspect);
         else {
           let best: { star: HorizontalPosition; score: number } | undefined;

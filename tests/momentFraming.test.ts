@@ -134,6 +134,33 @@ describe('image-only smart framing', () => {
     expectInside(group, 42, 220);
   });
 
+  it('lets a bright Milky Way lead a painted image under a dark sky, unless a bright planet is up', () => {
+    // A moonless August evening in New York: Saturn low in the east, the Milky Way across the south.
+    const when = new Date('2026-08-12T02:30:00Z');
+    const august = calculateSky(PRESETS[0], when);
+    const input: MomentSnapshot = {
+      ...snapshot,
+      sky: { ...august, planets: [{ ...planet('saturn', 100, 0.5), altitude: 12 }] },
+      instant: when,
+      layers: { stars: true, lines: false, labels: false },
+    };
+    const plain = frameMoment(input, 'auto');
+    const painted = frameMoment(input, 'auto', { land: true });
+    const onSaturn = plain.view.heading;
+    expect(Math.abs(onSaturn - 100)).toBeLessThanOrEqual(8);
+    expect(painted.view.heading).not.toBe(plain.view.heading);
+    // A suburban sky leaves the Milky Way too faint to lead.
+    expect(frameMoment({ ...input, skyBrightness: 'suburban' }, 'auto', { land: true }).view.heading).toBe(
+      onSaturn,
+    );
+    // Jupiter outshines it.
+    const jupiter = {
+      ...input,
+      sky: { ...input.sky, planets: [{ ...planet('jupiter', 100, -2.4), altitude: 12 }] },
+    };
+    expect(frameMoment(jupiter, 'auto', { land: true }).view.heading).toBe(onSaturn);
+  });
+
   it('preserves a focused object and an explicitly chosen current view', () => {
     const focused: MomentSnapshot = {
       ...snapshot,

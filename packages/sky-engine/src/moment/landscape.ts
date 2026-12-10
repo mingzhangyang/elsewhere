@@ -1,5 +1,6 @@
 import { seasonalColours, type LandscapeSeason } from './seasons';
 import { paintCove } from './coast';
+import { paintCity } from './city';
 import type { MomentSnapshot } from '../contracts';
 import { seededRandom } from '../lib/random';
 import { HORIZON_STEP, ISLAND_TOP, MAST_TOP, horizonAltitude, type HorizonVariant } from './scenery';
@@ -64,7 +65,14 @@ export interface LandScene {
 }
 
 /** Mist lying in a valley: a band of the horizon's colour that fades upward. */
-function mist(ctx: RenderContext2D, y: number, width: number, colour: Rgb, alpha: number, depth: number) {
+export function mist(
+  ctx: RenderContext2D,
+  y: number,
+  width: number,
+  colour: Rgb,
+  alpha: number,
+  depth: number,
+) {
   const g = ctx.createLinearGradient(0, y - depth, 0, y + depth * 0.4);
   g.addColorStop(0, css(colour, 0));
   g.addColorStop(0.75, css(colour, alpha));
@@ -198,7 +206,7 @@ function landLayer(scene: LandScene, points: Point[], tone: LayerTone, random: (
   ctx.stroke();
 }
 
-interface TreeColours {
+export interface TreeColours {
   dark: Rgb;
   mid: Rgb;
   light: Rgb;
@@ -458,7 +466,7 @@ function copse(
 }
 
 /** One small rounded tree: a leafy mass in shade, with its body and its light out to the edge on the lit side. */
-function crown(
+export function crown(
   scene: LandScene,
   x: number,
   y: number,
@@ -683,7 +691,12 @@ export function paintLandscape(scene: LandScene) {
   ctx.beginPath();
   ctx.rect(0, horizonY + 1, width, ground + 10);
   ctx.clip();
-  if (horizon === 'city' || horizon === 'mountains') {
+  if (horizon === 'city') {
+    paintCity(scene, haze);
+    ctx.restore();
+    return;
+  }
+  if (horizon === 'mountains') {
     const art = scene.landscapeArt;
     if (art) {
       const { width: artWidth, height: artHeight } = imageSize(art);

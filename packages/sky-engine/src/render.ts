@@ -16,6 +16,7 @@ import { requireContext } from './moment/imageCanvas';
 import { isDecodedImage, type RenderCanvas, type RenderImage } from './moment/scratchCanvas';
 
 export interface LandscapeRequest {
+  /** Always `'mountains'`: the city is painted. `'city'` remains in the type for compatibility. */
   landscape: 'city' | 'mountains';
   season: LandscapeSeason;
   light: ReturnType<typeof landscapeLight>;
@@ -125,8 +126,8 @@ export async function renderIllustration(
   if (options.signal?.aborted) throw cancelled('Illustration cancelled.');
   const ctx = requireContext(canvas);
   let landscapeArt = options.landscapeArt;
-  // The nocturne paints its own town and needs no landscape artwork.
-  if (style === 'watercolor' && (landscape === 'city' || landscape === 'mountains')) {
+  // Only the mountains use artwork: the city, ridge and sea are painted, as is the nocturne's town.
+  if (style === 'watercolor' && landscape === 'mountains') {
     const loader = options.loadLandscape;
     if (!landscapeArt && loader) {
       const request: LandscapeRequest = {
