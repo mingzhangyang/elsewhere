@@ -212,12 +212,25 @@ export function drawNocturne(
   const town = seededRandom(placeSeed + 17);
   const inView = (p: { x: number; y: number; front: boolean }, margin = 40) =>
     p.front && p.x > -margin && p.x < width + margin && p.y > -margin && p.y < height + margin;
-  const horizonY = toCanvas(0, view.heading).y;
-  const degPx = Math.max(0.5, horizonY - toCanvas(1, view.heading).y);
+  const horizon = toCanvas(0, view.heading);
+  const oneDegree = toCanvas(1, view.heading);
+  // At the poles the projection's non-front sentinel is at the canvas center, not the horizon.
+  // Use a distant finite horizon on the correct side of the frame for the sky gradient.
+  const horizonY = horizon.front ? horizon.y : height * (view.altitude > 0 ? 1000 : -1000);
+  const degPx = horizon.front && oneDegree.front ? Math.max(0.5, horizonY - oneDegree.y) : 0.5;
+  const baseY = horizonY + 0.9 * degPx;
+  const sceneryShown = horizon.front && horizonY < height + 10 * unit && baseY > -10 * unit;
   const season = landscapeSeason(snapshot);
   const precipitating = weather.precipitation > 0.05;
   const snowy = precipitating && weather.temperature <= 0.5;
   const wet = precipitating && !snowy;
+
+  // Looking entirely below the town, there is no sky or skyline to paint.
+  if (!sceneryShown && horizonY < 0) {
+    ctx.fillStyle = css(snowy ? hex('#7f97ad') : wet ? mix(P.groundNear, P.lower, 0.5) : P.groundNear);
+    ctx.fillRect(0, 0, width, height);
+    return;
+  }
 
   // 1. The sky: cobalt at the zenith to teal at the horizon.
   const highest = Math.min(89, view.altitude + view.fov);
@@ -394,8 +407,6 @@ export function drawNocturne(
 
   // 4. The far side of a wide square: small turquoise houses, roofs under 2°, one clock tower.
   const lights: { x: number; s: number }[] = [];
-  const baseY = horizonY + 0.9 * degPx;
-  const sceneryShown = horizonY < height + 10 * unit && baseY > -10 * unit;
   const towerX = width * (0.22 + town() * 0.56);
   if (sceneryShown) {
     const haze = (c: Rgb, t: number) => mix(c, P.horizon, t);
@@ -673,7 +684,8 @@ export function drawNocturne(
 
   const size = 21 * unit;
   for (const { name, x, y, top: above } of named) {
-    const at = above !== undefined && y + size * 1.3 > horizonY - 2 * degPx ? above - size * 1.25 : y;
+    const needsSpace = sceneryShown && y + size * 1.3 > horizonY - 2 * degPx;
+    const at = needsSpace && above !== undefined ? above - size * 1.25 : y;
     if (inView({ x, y: at, front: true }, 0)) label(ctx, name, x, at, size, font, false);
   }
 }

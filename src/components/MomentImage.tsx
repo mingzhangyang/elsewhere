@@ -69,11 +69,12 @@ export default function MomentImage({
   const imageSnapshot = useMemo(() => {
     const framed = frameMoment(momentImageSnapshot(snapshot, clearSkyImage), framing, {
       land: style === 'illustrated',
+      milkyWay: painting !== 'nocturne',
     });
     return style === 'illustrated'
       ? { ...framed, layers: { ...framed.layers, labels: illustrationLabels } }
       : framed;
-  }, [snapshot, clearSkyImage, framing, style, illustrationLabels]);
+  }, [snapshot, clearSkyImage, framing, style, painting, illustrationLabels]);
   const [image, setImage] = useState<PreviewImage | null>(null);
   const [pendingImage, setPendingImage] = useState<PreviewImage | null>(null);
   const [status, setStatus] = useState<'drawing' | 'failed' | 'ready'>('drawing');

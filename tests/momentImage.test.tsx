@@ -6,6 +6,8 @@ import { PRESETS } from '../src/lib/locations';
 import type { MomentSnapshot } from '../src/lib/moment';
 import type { SkyCaptureOptions } from '../src/renderer/createSkyRenderer';
 import { defaultWeatherValues } from '../src/domain/weather';
+import { calculateSky } from '../src/domain/astronomy';
+import { frameMoment } from '../src/moment/framing';
 
 // PNG encoding is held until each test releases it, to force slow and out-of-order results.
 type PostcardInputRecord = {
@@ -89,6 +91,40 @@ const release = async (index: number) => {
   const staged = document.querySelector<HTMLImageElement>('.moment-preview-staged');
   if (staged) await act(async () => fireEvent.load(staged));
 };
+
+it('reframes around Saturn when switching from watercolor to nocturne and back', async () => {
+  const instant = new Date('2026-08-12T02:30:00Z');
+  const august = calculateSky(PRESETS[0], instant);
+  const input: MomentSnapshot = {
+    ...snapshot,
+    instant,
+    sky: {
+      ...august,
+      planets: [
+        { ...august.planets[0], id: 'saturn', azimuth: 100, altitude: 12, magnitude: 0.5, visible: true },
+      ],
+    },
+    weather: { ...defaultWeatherValues(), cloudCover: 0, visibilityKm: 60, haze: 0 },
+    layers: { stars: true, lines: false, labels: false },
+    provenance: { kind: 'clear' },
+  };
+  const watercolor = frameMoment(input, 'auto', { land: true }).view;
+  const nocturne = frameMoment(input, 'auto', { land: true, milkyWay: false }).view;
+  expect(watercolor.heading).not.toBe(nocturne.heading);
+  render(<MomentImage snapshot={input} capture={capture} link="" />);
+  await settle();
+  fireEvent.click(screen.getByRole('checkbox', { name: /Clear Sky for image/ }));
+  await settle();
+  fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
+  await settle();
+  expect(postcardInputs.at(-1)?.view).toEqual(watercolor);
+  fireEvent.click(screen.getByRole('button', { name: 'Nocturne' }));
+  await settle();
+  expect(postcardInputs.at(-1)?.view).toEqual(nocturne);
+  fireEvent.click(screen.getByRole('button', { name: 'Ridge' }));
+  await settle();
+  expect(postcardInputs.at(-1)?.view).toEqual(watercolor);
+});
 
 it('places image controls in the supplied sidebar without moving the preview', async () => {
   const sidebar = document.createElement('div');

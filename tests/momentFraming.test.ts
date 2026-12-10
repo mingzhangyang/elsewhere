@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { prepareIllustrationScene } from '../packages/sky-engine/src/render';
 import { frameMoment } from '../src/moment/framing';
 import { createProjection } from '../src/moment/projection';
 import { calculateSky } from '../src/domain/astronomy';
@@ -149,6 +150,15 @@ describe('image-only smart framing', () => {
     const onSaturn = plain.view.heading;
     expect(Math.abs(onSaturn - 100)).toBeLessThanOrEqual(8);
     expect(painted.view.heading).not.toBe(plain.view.heading);
+    // The SDK's actual scene preparation must not frame a Milky Way the nocturne cannot paint.
+    const watercolor = prepareIllustrationScene(input, 1200, 800, { style: 'watercolor' });
+    const nocturne = prepareIllustrationScene(input, 1200, 800, { style: 'nocturne', milkyWay: true });
+    expect(watercolor.view).toEqual(painted.view);
+    expect(nocturne.view).toEqual(frameMoment(input, 'auto', { land: true, milkyWay: false }).view);
+    expectInside(nocturne, 12, 100);
+    expect(
+      prepareIllustrationScene(input, 1200, 800, { style: 'nocturne', composition: 'current' }).view,
+    ).toEqual(input.view);
     // A suburban sky leaves the Milky Way too faint to lead.
     expect(frameMoment({ ...input, skyBrightness: 'suburban' }, 'auto', { land: true }).view.heading).toBe(
       onSaturn,

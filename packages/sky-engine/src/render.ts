@@ -83,7 +83,7 @@ export function prepareIllustrationScene(
   height: number,
   options: Pick<
     RenderIllustrationOptions,
-    'composition' | 'layers' | 'patterns' | 'milkyWay' | 'catalog'
+    'composition' | 'layers' | 'patterns' | 'milkyWay' | 'catalog' | 'style'
   > = {},
 ): MomentSnapshot {
   const aspect = outputAspect(width, height);
@@ -96,7 +96,11 @@ export function prepareIllustrationScene(
   const mode = options.composition ?? 'auto';
   if (mode === 'current') return snapshot;
   if (mode === 'auto') {
-    return frameMoment(snapshot, mode, { aspect, milkyWay: options.milkyWay, land: true });
+    return frameMoment(snapshot, mode, {
+      aspect,
+      milkyWay: options.style === 'nocturne' ? false : options.milkyWay,
+      land: true,
+    });
   }
   if (typeof mode !== 'object' || mode === null || typeof mode.pattern !== 'string') {
     throw invalidInput('Invalid illustration composition.');
