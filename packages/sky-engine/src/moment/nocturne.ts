@@ -210,6 +210,8 @@ export function drawNocturne(
     0;
   const random = seededRandom(seed + 5);
   const town = seededRandom(placeSeed + 17);
+  // Window lighting must never advance the town geometry stream.
+  const windowLight = seededRandom(placeSeed + 41);
   const inView = (p: { x: number; y: number; front: boolean }, margin = 40) =>
     p.front && p.x > -margin && p.x < width + margin && p.y > -margin && p.y < height + margin;
   const horizon = toCanvas(0, view.heading);
@@ -435,14 +437,16 @@ export function drawNocturne(
           const wx = x0 + ((c + 0.5) / cols) * bw - 3 * unit;
           const wy = roof + 8 * unit + f * 15 * unit;
           if (wy + 8 * unit > baseY - 2 * unit) continue;
-          const lit = town() < 0.15 + 0.35 * night;
+          const lit = windowLight() < 0.15 + 0.35 * night;
+          // Consume a fixed pair of draws even for an unlit pane.
+          const brightPane = windowLight() < 0.3;
           ctx.fillStyle = css(mix(P.ink, P.wallDark, 0.3), 0.9);
           ctx.fillRect(wx - 1 * unit, wy - 1 * unit, 8 * unit, 11 * unit);
           if (lit) {
             glowAt(ctx, wx + 3 * unit, wy + 5 * unit, 14 * unit, P.window, 0.3);
             ctx.fillStyle = css(P.windowDeep);
             ctx.fillRect(wx, wy, 6 * unit, 9 * unit);
-            ctx.fillStyle = css(town() < 0.3 ? mix(P.window, P.lampCore, 0.5) : P.window);
+            ctx.fillStyle = css(brightPane ? mix(P.window, P.lampCore, 0.5) : P.window);
             ctx.fillRect(wx + 1 * unit, wy + 1.5 * unit, 4 * unit, 6.5 * unit);
             lights.push({ x: wx + 3 * unit, s: 0.25 });
           } else {
@@ -526,7 +530,7 @@ export function drawNocturne(
     ctx.stroke();
     lights.push({ x: towerX, s: 0.8 });
     for (let k = 1; k <= 2; k++) {
-      ctx.fillStyle = css(town() < 0.6 ? P.window : haze(P.wallDark, 0.15));
+      ctx.fillStyle = css(windowLight() < 0.6 ? P.window : haze(P.wallDark, 0.15));
       ctx.fillRect(towerX - 2.5 * unit, clockY + 0.2 * degPx + k * 0.5 * degPx, 5 * unit, 8 * unit);
     }
     ctx.fillStyle = css(mix(P.ink, P.wallDark, 0.3));

@@ -12,13 +12,16 @@ import { NEW_YORK } from './fixtures/locations';
 
 /** A 2D context that records the drawing calls the nocturne makes, in order. */
 function recorder() {
-  const events: { op: string; x?: number; y?: number; text?: string }[] = [];
+  const events: { op: string; x?: number; y?: number; w?: number; h?: number; text?: string }[] = [];
   const offsets = [{ x: 0, y: 0 }];
   const offset = () => offsets[offsets.length - 1];
   const ctx = new Proxy(
     {},
     {
       get: (_target, key) => {
+        if (key === 'rect' || key === 'fillRect')
+          return (x: number, y: number, w: number, h: number) =>
+            events.push({ op: key, x: x + offset().x, y: y + offset().y, w, h });
         if (key === 'ellipse')
           return (x: number, y: number) =>
             events.push({ op: 'ellipse', x: x + offset().x, y: y + offset().y });
@@ -141,6 +144,31 @@ describe('the nocturne', () => {
     // The same place keeps the same building, lamp and tower positions.
     const shared = towers[0].filter((x) => towers[1].includes(x));
     expect(shared.length).toBeGreaterThan(5);
+  });
+
+  it('keeps house geometry and lit windows stable as twilight becomes night', () => {
+    const { snapshot, toCanvas } = scene(night);
+    const unit = HEIGHT / 1000;
+    const townAt = (sunAltitude: number) => {
+      const { ctx, events } = recorder();
+      const sky = {
+        ...snapshot.sky,
+        sunAltitude,
+        sun: { ...snapshot.sky.sun, altitude: sunAltitude, visible: false },
+      };
+      drawNocturne(ctx, WIDTH, HEIGHT, { ...snapshot, sky }, toCanvas, text, 'serif');
+      return {
+        // Each house clips its plaster to this exact wall rectangle.
+        houses: events.filter((e) => e.op === 'rect'),
+        litPanes: events.filter((e) => e.op === 'fillRect' && e.w === 4 * unit && e.h === 6.5 * unit),
+      };
+    };
+    const twilight = townAt(-5);
+    const midnight = townAt(-18);
+    expect(twilight.houses.length).toBeGreaterThan(5);
+    expect(midnight.houses).toEqual(twilight.houses);
+    expect(midnight.litPanes.length).toBeGreaterThan(twilight.litPanes.length);
+    for (const pane of twilight.litPanes) expect(midnight.litPanes).toContainEqual(pane);
   });
 
   it.each([90, 89.99, -90, -89.99, 22])('town requires a visible horizon (%s°)', async (altitude) => {
