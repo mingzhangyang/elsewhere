@@ -67,7 +67,9 @@ export default function MomentImage({
   const [clearSkyImage, setClearSkyImage] = useState(true);
   const [framing, setFraming] = useState<MomentFraming>('auto');
   const imageSnapshot = useMemo(() => {
-    const framed = frameMoment(momentImageSnapshot(snapshot, clearSkyImage), framing);
+    const framed = frameMoment(momentImageSnapshot(snapshot, clearSkyImage), framing, {
+      land: style === 'illustrated',
+    });
     return style === 'illustrated'
       ? { ...framed, layers: { ...framed.layers, labels: illustrationLabels } }
       : framed;

@@ -94,7 +94,9 @@ export function prepareIllustrationScene(
   const snapshot = { ...scene, layers: mergeLayers(scene.layers, options.layers) };
   const mode = options.composition ?? 'auto';
   if (mode === 'current') return snapshot;
-  if (mode === 'auto') return frameMoment(snapshot, mode, { aspect, milkyWay: options.milkyWay });
+  if (mode === 'auto') {
+    return frameMoment(snapshot, mode, { aspect, milkyWay: options.milkyWay, land: true });
+  }
   if (typeof mode !== 'object' || mode === null || typeof mode.pattern !== 'string') {
     throw invalidInput('Invalid illustration composition.');
   }

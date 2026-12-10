@@ -367,7 +367,9 @@ available.
   renderer: `{ coverW, coverH, left, top, toCanvas }` (`toCanvas` is a `ToCanvas`).
 - `createSkyRay(view, aspect, width, height)`: inverse of the cover projection, canvas pixel to
   scene direction.
-- `frameMoment(snapshot, mode: MomentFraming, options?)`: automatic image framing.
+- `frameMoment(snapshot, mode: MomentFraming, options?)`: automatic image framing. `options`:
+  `aspect` (output aspect), `milkyWay` (`false` to skip aiming at the Galaxy), `land` (`true` for
+  an image that paints the ground: keeps a wider band of it below the subject).
 
 ### Painting
 

@@ -293,7 +293,7 @@ it('invalidates the previous download while changing the Clear Sky image option'
   expect(screen.getByRole('link', { name: 'Save image' })).toBeVisible();
 });
 
-it('defaults to smart framing, uses the same view in both styles, and preserves the original view', async () => {
+it('defaults to smart framing, keeps more painted land when illustrated, and preserves the original view', async () => {
   const captured: SkyCaptureOptions[] = [];
   render(
     <MomentImage
@@ -315,7 +315,9 @@ it('defaults to smart framing, uses the same view in both styles, and preserves 
   await release(0);
   fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
   await settle();
-  expect(postcardInputs[1].view).toEqual(auto);
+  // The same subject and heading; the illustration tilts down for a wider band of painted land.
+  expect(postcardInputs[1].view).toMatchObject({ heading: auto.heading, fov: auto.fov });
+  expect(postcardInputs[1].view.altitude).toBeLessThan(auto.altitude);
   await release(1);
   fireEvent.click(current);
   expect(screen.queryByRole('link', { name: 'Save image' })).not.toBeInTheDocument();

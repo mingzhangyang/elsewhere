@@ -22,11 +22,15 @@ function direction({ altitude, azimuth }: HorizontalPosition): [number, number, 
   return [Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z)];
 }
 
-/** Keep a little foreground when possible; never move an object to make room for it. */
+// Set for the duration of one synchronous frameMoment call: whether the image paints land.
+let land = false;
+
+/** Keep a little foreground when possible, and a wider band where land is painted; never move an
+ * object out of the frame to make room for it. */
 function aim(target: HorizontalPosition, fov = 66, offset = 8): CameraView {
   return {
     heading: wrap(target.azimuth - offset),
-    altitude: clamp(target.altitude - fov * 0.18, 19, 90),
+    altitude: clamp(target.altitude - fov * (land ? 0.24 : 0.18), land ? 12 : 19, 90),
     fov,
   };
 }
@@ -74,7 +78,8 @@ function planetView(planets: readonly WeightedPosition[], aspect: number): Camer
       for (const offset of [8, 0, -8]) {
         const view = aim(center, fov, offset);
         const project = createProjection(view, aspect);
-        let score = -(fov - 66) * 0.015;
+        // Room for painted land under a high group is worth a wider view.
+        let score = -(fov - 66) * 0.015 + (land && project(0, view.heading).y > -0.6 ? 0.5 : 0);
         let count = 0;
         for (const p of planets) {
           const point = project(p.altitude, p.azimuth);
@@ -120,9 +125,10 @@ function galaxyTarget(snapshot: MomentSnapshot): HorizontalPosition | undefined 
 export function frameMoment(
   snapshot: MomentSnapshot,
   mode: MomentFraming,
-  options?: { aspect?: number; milkyWay?: boolean },
+  options?: { aspect?: number; milkyWay?: boolean; land?: boolean },
 ): MomentSnapshot {
   if (mode === 'current' || snapshot.subject?.kind === 'object') return snapshot;
+  land = !!options?.land;
   const { sky, weather, skyBrightness, layers } = snapshot;
   // The postcard defaults to its clamped sky panel aspect; standalone callers supply the actual
   // output aspect so a desktop or phone viewport cannot crop out the subject.

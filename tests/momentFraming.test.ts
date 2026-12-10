@@ -104,6 +104,36 @@ describe('image-only smart framing', () => {
     expect(project(30, 180).front).toBe(false);
   });
 
+  it('keeps a wider band of land for images that paint it, without losing the subject', () => {
+    const moon = {
+      ...snapshot,
+      aspect: 1.5,
+      sky: {
+        ...snapshot.sky,
+        moon: { ...sky.moon, altitude: 30, azimuth: 200, illumination: 0.4, visible: true },
+      },
+    };
+    const plain = frameMoment(moon, 'auto');
+    const painted = frameMoment(moon, 'auto', { land: true });
+    expect(painted.view.heading).toBe(plain.view.heading);
+    const horizon = (f: typeof plain) => createProjection(f.view, f.aspect)(0, f.view.heading).y;
+    expect(horizon(painted)).toBeGreaterThan(horizon(plain));
+    expect(horizon(painted)).toBeGreaterThan(-0.75);
+    expectInside(painted, 30, 200);
+    // A realistic image keeps its earlier framing, so its ground plane does not grow.
+    expect(frameMoment(moon, 'auto', { land: false }).view).toEqual(plain.view);
+
+    // A lone planet high in the sky: the painted image widens rather than drop the land.
+    const high = {
+      ...snapshot,
+      aspect: 1.5,
+      sky: { ...snapshot.sky, planets: [{ ...planet('saturn', 220, 0.5), altitude: 42 }] },
+    };
+    const group = frameMoment(high, 'auto', { land: true });
+    expect(horizon(group)).toBeGreaterThan(-0.6);
+    expectInside(group, 42, 220);
+  });
+
   it('preserves a focused object and an explicitly chosen current view', () => {
     const focused: MomentSnapshot = {
       ...snapshot,

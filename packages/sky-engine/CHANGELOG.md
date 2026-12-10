@@ -12,6 +12,17 @@ each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (
   picture of the calculated sky over a small, distant lamplit town, with a wet, reflecting square in
   rain. It needs no artwork. New root export `ILLUSTRATION_STYLES` and type `IllustrationStyle`;
   an unknown style is `INVALID_INPUT` (`'Invalid illustration style.'`).
+- `frameMoment` accepts `land: true` for images that paint the ground: the camera tilts lower and a
+  high planet group may be framed wider, so a wider band of land stays in the picture. The subject
+  stays in the frame, and calls without the option frame exactly as before.
+
+### Changed
+
+- Automatic illustration framing (`renderIllustration` and `prepareIllustrationScene` with
+  `composition: 'auto'`) now uses `land: true`, so the chosen horizon (ridge, mountains, sea or city)
+  shows clearly under a Moon or planet high in the sky instead of shrinking to a strip at the edge.
+- Mountain and city artwork takes the sky's light: a wash of the horizon's colour, stronger in the
+  distance and in twilight, joins the pictured land to the painted sky.
 
 ## 0.3.0 — 2026-12-03
 
