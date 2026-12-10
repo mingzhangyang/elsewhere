@@ -1,5 +1,5 @@
 import { act } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { setLanguage } from '../src/i18n';
 import { PRESETS } from '../src/lib/locations';
@@ -10,6 +10,7 @@ import { defaultWeatherValues } from '../src/domain/weather';
 // PNG encoding is held until each test releases it, to force slow and out-of-order results.
 type PostcardInputRecord = {
   style: string;
+  painting?: string;
   weather: { cloudCover: number; precipitation: number };
   provenance: string;
   view: MomentSnapshot['view'];
@@ -18,11 +19,12 @@ const postcardInputs = vi.hoisted(() => [] as PostcardInputRecord[]);
 const pending: ((blob: Blob | null) => void)[] = [];
 vi.mock('../src/moment/postcard', () => ({
   FONT: 'sans-serif',
-  MOMENT_STYLES: ['realistic', 'illustrated', 'nocturne'],
+  MOMENT_STYLES: ['realistic', 'illustrated'],
   nocturneAvailable: (sunAltitude: number) => sunAltitude <= -4,
-  drawPostcard: (options: { style: string; snapshot: MomentSnapshot }) => {
+  drawPostcard: (options: { style: string; painting?: string; snapshot: MomentSnapshot }) => {
     postcardInputs.push({
       style: options.style,
+      painting: options.painting,
       weather: {
         cloudCover: options.snapshot.weather.cloudCover,
         precipitation: options.snapshot.weather.precipitation,
@@ -347,15 +349,28 @@ it('finishes both no-op framing toggles with Clear Sky off', async () => {
   }
 });
 
-it('offers the nocturne at night, without horizon choices, and with optional names', async () => {
+it('offers the nocturne as an illustrated painting at night, without horizon choices', async () => {
   render(<MomentImage snapshot={snapshot} capture={capture} link="" />);
   await settle();
-  const nocturne = screen.getByRole('button', { name: 'Nocturne' });
+  expect(screen.queryByRole('group', { name: 'Painting style' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
+  await settle();
+  const painting = screen.getByRole('group', { name: 'Painting style' });
+  expect(within(painting).getByRole('button', { name: 'Watercolour' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  expect(postcardInputs.at(-1)).toMatchObject({ style: 'illustrated', painting: 'watercolor' });
+  const nocturne = within(painting).getByRole('button', { name: 'Nocturne' });
   expect(nocturne).toBeEnabled();
   expect(screen.queryByText(/Nocturne is for twilight and night/)).not.toBeInTheDocument();
   fireEvent.click(nocturne);
   await settle();
-  expect(postcardInputs.at(-1)).toMatchObject({ style: 'nocturne', provenance: 'clear' });
+  expect(postcardInputs.at(-1)).toMatchObject({
+    style: 'illustrated',
+    painting: 'nocturne',
+    provenance: 'clear',
+  });
   expect(screen.queryByRole('group', { name: 'Horizon' })).not.toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: 'Object labels' })).toBeInTheDocument();
 });
@@ -367,7 +382,12 @@ it('keeps the nocturne for twilight and night, and says why in daylight', async 
   } as unknown as MomentSnapshot;
   render(<MomentImage snapshot={day} capture={capture} link="" />);
   await settle();
-  expect(screen.getByRole('button', { name: 'Nocturne' })).toBeDisabled();
+  expect(screen.queryByText(/Nocturne is for twilight and night/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
+  await settle();
+  const painting = screen.getByRole('group', { name: 'Painting style' });
+  expect(within(painting).getByRole('button', { name: 'Nocturne' })).toBeDisabled();
   expect(screen.getByText(/Nocturne is for twilight and night/)).toBeVisible();
-  expect(postcardInputs.every((input) => input.style !== 'nocturne')).toBe(true);
+  expect(screen.getByRole('group', { name: 'Horizon' })).toBeInTheDocument();
+  expect(postcardInputs.every((input) => input.painting !== 'nocturne')).toBe(true);
 });

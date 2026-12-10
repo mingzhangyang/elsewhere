@@ -312,12 +312,15 @@
   grid-column: 1 / -1;
 }
 .moment-options .segmented.moment-types {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.moment-options .moment-paintings {
+  grid-column: 1 / -1;
 }
 .moment-options .segmented.moment-types button {
   white-space: nowrap;
 }
-.moment-options .segmented.moment-types button:disabled {
+.moment-options .segmented button:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }

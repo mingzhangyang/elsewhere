@@ -15,7 +15,12 @@ import { placeLabel } from '../i18n/names';
 import { isDeviceLocation } from '../lib/locations';
 import { labelFontReady } from '../renderer/labelFont';
 import { drawPostcard, FONT, MOMENT_STYLES, nocturneAvailable, type MomentStyle } from '../moment/postcard';
-import { HORIZON_VARIANTS, type HorizonVariant } from '../moment/scenery';
+import {
+  HORIZON_VARIANTS,
+  ILLUSTRATION_STYLES,
+  type HorizonVariant,
+  type IllustrationStyle,
+} from '../moment/scenery';
 import { getZonedParts } from '../domain/time';
 
 type PreviewImage = { url: string; blob: Blob };
@@ -57,16 +62,20 @@ export default function MomentImage({
   const [renderSize, setRenderSize] = useState(512);
   const [illustrationLabels, setIllustrationLabels] = useState(false);
   const [retry, setRetry] = useState(0);
-  const postcard = style === 'realistic' || style === 'illustrated' || style === 'nocturne';
-  const painted = style === 'illustrated' || style === 'nocturne';
+  const postcard = style === 'realistic' || style === 'illustrated';
   const nocturneOffered = nocturneAvailable(snapshot.sky.sunAltitude);
+  const [chosenPainting, setPainting] = useState<IllustrationStyle>('watercolor');
+  // In daylight the illustration is always the watercolour.
+  const painting: IllustrationStyle = nocturneOffered ? chosenPainting : 'watercolor';
   const [horizon, setHorizon] = useState<HorizonVariant>('ridge');
   const [clearSkyImage, setClearSkyImage] = useState(true);
   const [framing, setFraming] = useState<MomentFraming>('auto');
   const imageSnapshot = useMemo(() => {
     const framed = frameMoment(momentImageSnapshot(snapshot, clearSkyImage), framing);
-    return painted ? { ...framed, layers: { ...framed.layers, labels: illustrationLabels } } : framed;
-  }, [snapshot, clearSkyImage, framing, painted, illustrationLabels]);
+    return style === 'illustrated'
+      ? { ...framed, layers: { ...framed.layers, labels: illustrationLabels } }
+      : framed;
+  }, [snapshot, clearSkyImage, framing, style, illustrationLabels]);
   const [image, setImage] = useState<PreviewImage | null>(null);
   const [pendingImage, setPendingImage] = useState<PreviewImage | null>(null);
   const [status, setStatus] = useState<'drawing' | 'failed' | 'ready'>('drawing');
@@ -86,7 +95,7 @@ export default function MomentImage({
     // Keep the previous image visible while the selected variant is redrawn.
     setStatus('drawing');
     const artwork =
-      style === 'illustrated' && horizon !== 'ridge'
+      style === 'illustrated' && painting === 'watercolor' && horizon !== 'ridge'
         ? loadLandscapeArt(
             horizon,
             landscapeSeason(imageSnapshot),
@@ -128,6 +137,7 @@ export default function MomentImage({
         drawPostcard({
           snapshot: imageSnapshot,
           style,
+          painting,
           horizon,
           capture: frame,
           landscapeArt,
@@ -154,6 +164,7 @@ export default function MomentImage({
     snapshot,
     imageSnapshot,
     style,
+    painting,
     horizon,
     clearSkyImage,
     framing,
@@ -234,8 +245,6 @@ export default function MomentImage({
             <button
               key={value}
               aria-pressed={style === value}
-              disabled={value === 'nocturne' && !nocturneOffered}
-              title={value === 'nocturne' && !nocturneOffered ? copy.nocturneDaylight : undefined}
               onClick={() => {
                 if (style === value) return;
                 request.current++;
@@ -244,15 +253,30 @@ export default function MomentImage({
                 setStyle(value);
               }}
             >
-              {value === 'moon'
-                ? sdkCopy.moonStyle
-                : value === 'nocturne'
-                  ? copy.nocturne
-                  : m.moment.styles[value]}
+              {value === 'moon' ? sdkCopy.moonStyle : m.moment.styles[value]}
             </button>
           ))}
         </div>
-        {!nocturneOffered && <p className="moment-style-note">{copy.nocturneDaylight}</p>}
+        {style === 'illustrated' && (
+          <div role="group" aria-label={copy.painting} className="segmented moment-paintings">
+            {ILLUSTRATION_STYLES.map((value) => (
+              <button
+                key={value}
+                aria-pressed={painting === value}
+                disabled={value === 'nocturne' && !nocturneOffered}
+                onClick={() => {
+                  if (painting !== value) setStatus('drawing');
+                  setPainting(value);
+                }}
+              >
+                {copy[value]}
+              </button>
+            ))}
+          </div>
+        )}
+        {style === 'illustrated' && !nocturneOffered && (
+          <p className="moment-style-note">{copy.nocturneDaylight}</p>
+        )}
         {postcard && (
           <div role="group" aria-label={copy.framing} className="segmented">
             {(['auto', 'current'] as const).map((value) => (
@@ -269,7 +293,7 @@ export default function MomentImage({
             ))}
           </div>
         )}
-        {(style === 'realistic' || style === 'illustrated') && (
+        {(style === 'realistic' || (style === 'illustrated' && painting === 'watercolor')) && (
           <div role="group" aria-label={m.moment.horizon} className="segmented four">
             {HORIZON_VARIANTS.map((value) => (
               <button
@@ -285,7 +309,7 @@ export default function MomentImage({
             ))}
           </div>
         )}
-        {painted && (
+        {style === 'illustrated' && (
           <label className="moment-field">
             <input
               type="checkbox"

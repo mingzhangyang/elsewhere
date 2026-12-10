@@ -149,7 +149,7 @@ for (const { locale, shareName, styleName, styles, moonAlt, closeName } of [
     locale: 'en-US',
     shareName: 'Share this sky',
     styleName: 'Style',
-    styles: ['Realistic', 'Illustrated', 'Nocturne', 'Moon'],
+    styles: ['Realistic', 'Illustrated', 'Moon'],
     moonAlt: /^Realistic Moon/,
     closeName: 'Close sharing',
   },
@@ -157,7 +157,7 @@ for (const { locale, shareName, styleName, styles, moonAlt, closeName } of [
     locale: 'zh-CN',
     shareName: '分享这片天空',
     styleName: '风格',
-    styles: ['写实', '插画', '夜色', '月相'],
+    styles: ['写实', '插画', '月相'],
     moonAlt: /^高清真实月相/,
     closeName: '关闭分享',
   },
@@ -165,7 +165,7 @@ for (const { locale, shareName, styleName, styles, moonAlt, closeName } of [
   test.describe(`share image styles in ${locale}`, () => {
     test.use({ locale });
 
-    test('offers four styles in one row and renders a localized Moon card', async ({ page }, info) => {
+    test('offers three styles in one row and renders a localized Moon card', async ({ page }, info) => {
       test.setTimeout(60000);
       await page.goto('/?scenario=moon');
       await page.getByRole('button', { name: shareName, exact: true }).click();
@@ -221,7 +221,7 @@ test('a failed Moon texture keeps the SVG inspector fallback', async ({ page }, 
   await expect(page.getByRole('button', { name: 'Retry image' })).toBeVisible();
 });
 
-test('paints a nocturne keepsake at night and keeps the style for twilight and night', async ({
+test('paints an illustrated nocturne at night and keeps that painting for twilight and night', async ({
   page,
 }, info) => {
   test.skip(!['chromium', 'mobile-chromium'].includes(info.project.name), 'Chromium evidence');
@@ -229,7 +229,10 @@ test('paints a nocturne keepsake at night and keeps the style for twilight and n
   await page.goto('/?scenario=night');
   await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Share this sky' });
-  const nocturne = dialog.getByRole('button', { name: 'Nocturne' });
+  await dialog.getByRole('button', { name: 'Illustrated', exact: true }).click();
+  const nocturne = dialog
+    .getByRole('group', { name: 'Painting style' })
+    .getByRole('button', { name: 'Nocturne' });
   await expect(nocturne).toBeEnabled();
   await nocturne.click();
   await expect(nocturne).toHaveAttribute('aria-pressed', 'true');
@@ -244,6 +247,9 @@ test('paints a nocturne keepsake at night and keeps the style for twilight and n
   await page.goto('/?scenario=day');
   await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
   const dayDialog = page.getByRole('dialog', { name: 'Share this sky' });
-  await expect(dayDialog.getByRole('button', { name: 'Nocturne' })).toBeDisabled();
+  await dayDialog.getByRole('button', { name: 'Illustrated', exact: true }).click();
+  await expect(
+    dayDialog.getByRole('group', { name: 'Painting style' }).getByRole('button', { name: 'Nocturne' }),
+  ).toBeDisabled();
   await expect(dayDialog.getByText(/Nocturne is for twilight and night/)).toBeVisible();
 });
