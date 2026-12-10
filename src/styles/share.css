@@ -314,8 +314,22 @@
 .moment-options .segmented.moment-types {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
+.moment-options .segmented.five {
+  grid-column: 1 / -1;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
 .moment-options .segmented.moment-types button {
   white-space: nowrap;
+}
+.moment-options .segmented button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.moment-style-note {
+  grid-column: 1 / -1;
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 .moment-field {
   display: flex;

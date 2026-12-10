@@ -3,6 +3,35 @@
 All notable changes to `@orangely/sky-engine`. Versions follow [Semantic Versioning](https://semver.org/);
 each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (no npm registry).
 
+## Unreleased
+
+### Added
+
+- **Nocturne illustration style.** `renderIllustration` and `paintIllustrationPanel` accept
+  `style: 'nocturne'` (default `'watercolor'`, so existing calls are unchanged): a twilight and night
+  picture of the calculated sky over a small, distant lamplit town, with a wet, reflecting square in
+  rain. It needs no artwork. New root export `ILLUSTRATION_STYLES` and type `IllustrationStyle`;
+  an unknown style is `INVALID_INPUT` (`'Invalid illustration style.'`).
+- `frameMoment` accepts `land: true` for images that paint the ground: the camera tilts lower and a
+  high planet group may be framed wider, so a wider band of land stays in the picture; and under a
+  sky dark enough for the Milky Way to show strongly (visibility 0.5 or more), the Milky Way leads
+  unless a planet brighter than magnitude −1 is up, provided a bright stretch of it stands low
+  enough (40° or lower) to keep the land in the picture. The subject stays in the frame, and calls
+  without the option frame exactly as before.
+
+### Changed
+
+- Automatic illustration framing (`renderIllustration` and `prepareIllustrationScene` with
+  `composition: 'auto'`) now uses `land: true`, so the chosen horizon (ridge, mountains, sea or city)
+  shows clearly under a Moon or planet high in the sky instead of shrinking to a strip at the edge.
+- **The city is painted.** `landscape: 'city'` no longer uses artwork: the SDK paints a riverside
+  city seen from high ground across the water, each building at its own depth and paler with
+  distance, crowding around a downtown and its landmark tower and opening onto parks between, with trees and lamps on the quay, windows lit from dusk on, and the city's light
+  broken on the river. `loadLandscape` is no longer called for the city, and the optional landscape
+  archive ships only the mountain artwork.
+- Mountain artwork takes the sky's light: a wash of the horizon's colour, stronger in the
+  distance and in twilight, joins the pictured land to the painted sky.
+
 ## 0.3.0 — 2026-12-03
 
 Everything since 0.2.0 (improvement plan phases 0, 1, 3 and 4). This release contains one

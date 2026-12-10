@@ -123,7 +123,7 @@ function paintStar(
 }
 
 /** The Moon as a picture book paints it: a soft halo, a creamy disc, watercolour maria, earthshine. */
-function paintMoon(
+export function paintMoon(
   ctx: RenderContext2D,
   x: number,
   y: number,
@@ -193,7 +193,7 @@ export function lettering(text: string, size: number, font: string, weight = 600
 }
 
 /** A name lettered onto the painting: cream paint over a soft shadow on a dark sky, ink on a bright one. */
-function label(
+export function label(
   ctx: RenderContext2D,
   text: string,
   x: number,
@@ -370,56 +370,7 @@ export function drawIllustration(
   }
 
   // 3. Line patterns as soft chalk dots, faded by twilight and weather as the renderer fades them.
-  const linesShare = twilightVisibility(sky.sunAltitude) * weatherVisibility(weather);
-  if (layers.lines && linesShare > 0.01) {
-    const byId = new Map(sky.stars.map((s) => [s.id, s]));
-    ctx.strokeStyle = css(hex('#d6e2ff'), 0.55 * linesShare);
-    ctx.lineWidth = 2.4 * unit;
-    ctx.lineCap = 'round';
-    ctx.setLineDash([0.1, 8 * unit]);
-    const patterns: readonly {
-      id: string;
-      lines: readonly (readonly string[])[];
-      label?: string;
-    }[] = details.patterns ?? catalogFor(snapshot.sky, details.catalog)?.patterns ?? CONSTELLATIONS;
-    for (const pattern of patterns) {
-      const anchors: Star[] = [];
-      const anchored = new Set<string>();
-      for (const [a, b] of pattern.lines) {
-        const sa = byId.get(a),
-          sb = byId.get(b);
-        if (!sa || !sb || sa.altitude <= 0 || sb.altitude <= 0) continue;
-        const pa = toCanvas(sa.altitude, sa.azimuth),
-          pb = toCanvas(sb.altitude, sb.azimuth);
-        if (!pa.front || !pb.front) continue;
-        ctx.beginPath();
-        ctx.moveTo(pa.x, pa.y);
-        ctx.lineTo(pb.x, pb.y);
-        ctx.stroke();
-        // Only endpoints of edges that were actually drawn, and only where they land on the
-        // canvas. A below-horizon or back-facing member must not pull the label to the center.
-        for (const [star, point] of [
-          [sa, pa],
-          [sb, pb],
-        ] as const) {
-          if (!inView(point, 0) || anchored.has(star.id)) continue;
-          anchored.add(star.id);
-          anchors.push(star);
-        }
-      }
-      if (anchors.length && layers.labels) {
-        const lowest = anchors.reduce((a, b) => (a.altitude < b.altitude ? a : b));
-        const p = toCanvas(lowest.altitude, lowest.azimuth);
-        if (p.front && inView(p, 0)) {
-          const name = details.patterns
-            ? (pattern.label ?? pattern.id)
-            : text.pattern(pattern.id as PatternId);
-          named.push({ name, x: p.x, y: p.y + 18 * unit });
-        }
-      }
-    }
-    ctx.setLineDash([]);
-  }
+  named.push(...paintPatternLines(ctx, snapshot, toCanvas, inView, unit, text, details));
 
   // 4. The Sun: a warm disc in soft painted rings, larger and redder as it sinks.
   if (sky.sun.visible) {
@@ -694,4 +645,69 @@ export function drawIllustration(
     const at = top !== undefined && y + size * 1.3 > horizonY ? top - size * 1.25 : y;
     if (inView({ x, y: at, front: true }, 0)) label(ctx, name, x, at, size, font, sky.sunAltitude > 4);
   }
+}
+
+/**
+ * Line patterns as soft chalk dots, faded by twilight and weather as the renderer fades them.
+ * Returns where to letter each pattern's name (below its lowest drawn member) when labels are on.
+ */
+export function paintPatternLines(
+  ctx: RenderContext2D,
+  snapshot: MomentSnapshot,
+  toCanvas: ToCanvas,
+  inView: (p: Point & { front: boolean }, margin?: number) => boolean,
+  unit: number,
+  text: IllustrationText,
+  details: Pick<IllustrationDetails, 'patterns' | 'catalog'>,
+): { name: string; x: number; y: number }[] {
+  const { sky, weather, layers } = snapshot;
+  const named: { name: string; x: number; y: number }[] = [];
+  const linesShare = twilightVisibility(sky.sunAltitude) * weatherVisibility(weather);
+  if (!layers.lines || linesShare <= 0.01) return named;
+  const byId = new Map(sky.stars.map((s) => [s.id, s]));
+  ctx.strokeStyle = css(hex('#d6e2ff'), 0.55 * linesShare);
+  ctx.lineWidth = 2.4 * unit;
+  ctx.lineCap = 'round';
+  ctx.setLineDash([0.1, 8 * unit]);
+  const patterns: readonly {
+    id: string;
+    lines: readonly (readonly string[])[];
+    label?: string;
+  }[] = details.patterns ?? catalogFor(snapshot.sky, details.catalog)?.patterns ?? CONSTELLATIONS;
+  for (const pattern of patterns) {
+    const anchors: Star[] = [];
+    const anchored = new Set<string>();
+    for (const [a, b] of pattern.lines) {
+      const sa = byId.get(a),
+        sb = byId.get(b);
+      if (!sa || !sb || sa.altitude <= 0 || sb.altitude <= 0) continue;
+      const pa = toCanvas(sa.altitude, sa.azimuth),
+        pb = toCanvas(sb.altitude, sb.azimuth);
+      if (!pa.front || !pb.front) continue;
+      ctx.beginPath();
+      ctx.moveTo(pa.x, pa.y);
+      ctx.lineTo(pb.x, pb.y);
+      ctx.stroke();
+      // Only endpoints of edges that were actually drawn, and only where they land on the
+      // canvas. A below-horizon or back-facing member must not pull the label to the center.
+      for (const [star, point] of [
+        [sa, pa],
+        [sb, pb],
+      ] as const) {
+        if (!inView(point, 0) || anchored.has(star.id)) continue;
+        anchored.add(star.id);
+        anchors.push(star);
+      }
+    }
+    if (anchors.length && layers.labels) {
+      const lowest = anchors.reduce((a, b) => (a.altitude < b.altitude ? a : b));
+      const p = toCanvas(lowest.altitude, lowest.azimuth);
+      if (p.front && inView(p, 0)) {
+        const name = details.patterns ? (pattern.label ?? pattern.id) : text.pattern(pattern.id as PatternId);
+        named.push({ name, x: p.x, y: p.y + 18 * unit });
+      }
+    }
+  }
+  ctx.setLineDash([]);
+  return named;
 }

@@ -4,10 +4,22 @@ import { paintFinish } from './paintFinish';
 import { createCoverProjection } from './projection';
 import { invalidInput } from '../errors';
 import { catalogFor } from '../domain/stars';
-import { HORIZON_VARIANTS, type HorizonVariant } from './scenery';
+import {
+  HORIZON_VARIANTS,
+  ILLUSTRATION_STYLES,
+  type HorizonVariant,
+  type IllustrationStyle,
+} from './scenery';
+import { drawNocturne } from './nocturne';
 import type { RenderContext2D, RenderImage } from './scratchCanvas';
 
 export interface IllustrationPanelOptions extends IllustrationDetails {
+  /**
+   * `'watercolor'` (default) or `'nocturne'`, the lamplit night town, made for twilight and night.
+   * The nocturne paints its own town, so `landscape`, `landscapeArt`, `milkyWay` and `paintFinish`
+   * do not apply to it.
+   */
+  style?: IllustrationStyle;
   landscape?: HorizonVariant;
   landscapeArt?: RenderImage | null;
   text?: IllustrationText;
@@ -26,7 +38,9 @@ export function paintIllustrationPanel(
   options: IllustrationPanelOptions = {},
 ): void {
   const landscape = options.landscape ?? 'ridge';
-  // The same check as renderIllustration, before anything is drawn.
+  const style = options.style ?? 'watercolor';
+  // The same checks as renderIllustration, before anything is drawn.
+  if (!ILLUSTRATION_STYLES.includes(style)) throw invalidInput('Invalid illustration style.');
   if (!HORIZON_VARIANTS.includes(landscape)) throw invalidInput('Invalid landscape.');
   if (options.catalog !== undefined) catalogFor(snapshot.sky, options.catalog);
   const { toCanvas } = createCoverProjection(snapshot.view, snapshot.aspect, width, height);
@@ -35,6 +49,19 @@ export function paintIllustrationPanel(
     ctx.beginPath();
     ctx.rect(0, 0, width, height);
     ctx.clip();
+    if (style === 'nocturne') {
+      drawNocturne(
+        ctx,
+        width,
+        height,
+        snapshot,
+        toCanvas,
+        options.text ?? defaultText,
+        options.font ?? 'system-ui, sans-serif',
+        { patterns: options.patterns, catalog: options.catalog },
+      );
+      return;
+    }
     drawIllustration(
       ctx,
       width,

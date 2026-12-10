@@ -147,6 +147,11 @@ for (const fixture of [
       altitude: Math.max(19, Math.min(90, body.altitude - 66 * 0.18)),
       fov: 66,
     };
+    // An illustration paints land, so its smart framing keeps a wider band of it.
+    const paintedView = {
+      ...smartView,
+      altitude: Math.max(12, Math.min(90, body.altitude - 66 * 0.24)),
+    };
     const layers = { stars: false, lines: false, labels: false };
     const hash = encodeURIComponent(
       JSON.stringify({
@@ -183,12 +188,13 @@ for (const fixture of [
     const smartAspect = Math.min(1.5, Math.max(0.8, aspect));
     const currentPoint = postcardPoint(body, currentView, aspect);
     const smartPoint = postcardPoint(body, smartView, smartAspect);
+    const paintedPoint = postcardPoint(body, paintedView, smartAspect);
     expect(Math.hypot(currentPoint.x - smartPoint.x, currentPoint.y - smartPoint.y)).toBeGreaterThan(0.15);
     const livePoints = [
       projected(body, currentView, aspect, host.width, host.height),
       projected(body, smartView, aspect, host.width, host.height),
     ];
-    for (const point of [currentPoint, smartPoint, ...livePoints]) {
+    for (const point of [currentPoint, smartPoint, paintedPoint, ...livePoints]) {
       expect(point.x).toBeGreaterThan(0.12);
       expect(point.x).toBeLessThan(0.88);
       expect(point.y).toBeGreaterThan(0.12);
@@ -240,7 +246,8 @@ for (const fixture of [
       const src = (await image.getAttribute('src'))!;
       const cardAspect = mode === 'smart' ? smartAspect : aspect;
       const height = Math.round(Math.min(1500, Math.max(800, 1200 / cardAspect)));
-      const points = mode === 'smart' ? [smartPoint, currentPoint] : [currentPoint, smartPoint];
+      const smartHere = style === 'Illustrated' ? paintedPoint : smartPoint;
+      const points = mode === 'smart' ? [smartHere, currentPoint] : [currentPoint, smartHere];
       const [here, there] = await coreContrast(page, src, points, height);
       expect(here, `${style} ${mode} celestial core`).toBeGreaterThan(12);
       expect(here - there, `${style} ${mode} wrong-position control`).toBeGreaterThan(12);

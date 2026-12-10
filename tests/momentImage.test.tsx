@@ -1,15 +1,18 @@
 import { act } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeAll, beforeEach, expect, it, vi } from 'vitest';
 import { setLanguage } from '../src/i18n';
 import { PRESETS } from '../src/lib/locations';
 import type { MomentSnapshot } from '../src/lib/moment';
 import type { SkyCaptureOptions } from '../src/renderer/createSkyRenderer';
 import { defaultWeatherValues } from '../src/domain/weather';
+import { calculateSky } from '../src/domain/astronomy';
+import { frameMoment } from '../src/moment/framing';
 
 // PNG encoding is held until each test releases it, to force slow and out-of-order results.
 type PostcardInputRecord = {
   style: string;
+  painting?: string;
   weather: { cloudCover: number; precipitation: number };
   provenance: string;
   view: MomentSnapshot['view'];
@@ -19,9 +22,11 @@ const pending: ((blob: Blob | null) => void)[] = [];
 vi.mock('../src/moment/postcard', () => ({
   FONT: 'sans-serif',
   MOMENT_STYLES: ['realistic', 'illustrated'],
-  drawPostcard: (options: { style: string; snapshot: MomentSnapshot }) => {
+  nocturneAvailable: (sunAltitude: number) => sunAltitude <= -4,
+  drawPostcard: (options: { style: string; painting?: string; snapshot: MomentSnapshot }) => {
     postcardInputs.push({
       style: options.style,
+      painting: options.painting,
       weather: {
         cloudCover: options.snapshot.weather.cloudCover,
         precipitation: options.snapshot.weather.precipitation,
@@ -86,6 +91,40 @@ const release = async (index: number) => {
   const staged = document.querySelector<HTMLImageElement>('.moment-preview-staged');
   if (staged) await act(async () => fireEvent.load(staged));
 };
+
+it('reframes around Saturn when switching from watercolor to nocturne and back', async () => {
+  const instant = new Date('2026-08-12T02:30:00Z');
+  const august = calculateSky(PRESETS[0], instant);
+  const input: MomentSnapshot = {
+    ...snapshot,
+    instant,
+    sky: {
+      ...august,
+      planets: [
+        { ...august.planets[0], id: 'saturn', azimuth: 100, altitude: 12, magnitude: 0.5, visible: true },
+      ],
+    },
+    weather: { ...defaultWeatherValues(), cloudCover: 0, visibilityKm: 60, haze: 0 },
+    layers: { stars: true, lines: false, labels: false },
+    provenance: { kind: 'clear' },
+  };
+  const watercolor = frameMoment(input, 'auto', { land: true }).view;
+  const nocturne = frameMoment(input, 'auto', { land: true, milkyWay: false }).view;
+  expect(watercolor.heading).not.toBe(nocturne.heading);
+  render(<MomentImage snapshot={input} capture={capture} link="" />);
+  await settle();
+  fireEvent.click(screen.getByRole('checkbox', { name: /Clear Sky for image/ }));
+  await settle();
+  fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
+  await settle();
+  expect(postcardInputs.at(-1)?.view).toEqual(watercolor);
+  fireEvent.click(screen.getByRole('button', { name: 'Nocturne' }));
+  await settle();
+  expect(postcardInputs.at(-1)?.view).toEqual(nocturne);
+  fireEvent.click(screen.getByRole('button', { name: 'Ridge' }));
+  await settle();
+  expect(postcardInputs.at(-1)?.view).toEqual(watercolor);
+});
 
 it('places image controls in the supplied sidebar without moving the preview', async () => {
   const sidebar = document.createElement('div');
@@ -290,7 +329,7 @@ it('invalidates the previous download while changing the Clear Sky image option'
   expect(screen.getByRole('link', { name: 'Save image' })).toBeVisible();
 });
 
-it('defaults to smart framing, uses the same view in both styles, and preserves the original view', async () => {
+it('defaults to smart framing, keeps more painted land when illustrated, and preserves the original view', async () => {
   const captured: SkyCaptureOptions[] = [];
   render(
     <MomentImage
@@ -312,7 +351,9 @@ it('defaults to smart framing, uses the same view in both styles, and preserves 
   await release(0);
   fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
   await settle();
-  expect(postcardInputs[1].view).toEqual(auto);
+  // The same subject and heading; the illustration tilts down for a wider band of painted land.
+  expect(postcardInputs[1].view).toMatchObject({ heading: auto.heading, fov: auto.fov });
+  expect(postcardInputs[1].view.altitude).toBeLessThan(auto.altitude);
   await release(1);
   fireEvent.click(current);
   expect(screen.queryByRole('link', { name: 'Save image' })).not.toBeInTheDocument();
@@ -344,4 +385,50 @@ it('finishes both no-op framing toggles with Clear Sky off', async () => {
     expect(screen.getByRole('img', { name: /New York/ })).toBeVisible();
     expect(screen.getByRole('link', { name: 'Save image' })).toBeVisible();
   }
+});
+
+it('offers the nocturne among the illustrated scenes at night', async () => {
+  render(<MomentImage snapshot={snapshot} capture={capture} link="" />);
+  await settle();
+  const realisticScenes = screen.getByRole('group', { name: 'Horizon' });
+  expect(within(realisticScenes).getAllByRole('button')).toHaveLength(4);
+  expect(within(realisticScenes).queryByRole('button', { name: 'Nocturne' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
+  await settle();
+  const scenes = screen.getByRole('group', { name: 'Horizon' });
+  expect(within(scenes).getAllByRole('button')).toHaveLength(5);
+  expect(postcardInputs.at(-1)).toMatchObject({ style: 'illustrated', painting: 'watercolor' });
+  const nocturne = within(scenes).getByRole('button', { name: 'Nocturne' });
+  expect(nocturne).toBeEnabled();
+  expect(screen.queryByText(/Nocturne is for twilight and night/)).not.toBeInTheDocument();
+  fireEvent.click(nocturne);
+  await settle();
+  expect(nocturne).toHaveAttribute('aria-pressed', 'true');
+  expect(within(scenes).getByRole('button', { name: 'Ridge' })).toHaveAttribute('aria-pressed', 'false');
+  expect(postcardInputs.at(-1)).toMatchObject({
+    style: 'illustrated',
+    painting: 'nocturne',
+    provenance: 'clear',
+  });
+  expect(screen.getByRole('checkbox', { name: 'Object labels' })).toBeInTheDocument();
+  fireEvent.click(within(scenes).getByRole('button', { name: 'Sea' }));
+  await settle();
+  expect(postcardInputs.at(-1)).toMatchObject({ style: 'illustrated', painting: 'watercolor' });
+  expect(nocturne).toHaveAttribute('aria-pressed', 'false');
+});
+
+it('keeps the nocturne for twilight and night, and says why in daylight', async () => {
+  const day = {
+    ...snapshot,
+    sky: { ...snapshot.sky, sunAltitude: 12, sun: { altitude: 12, azimuth: 160, visible: true } },
+  } as unknown as MomentSnapshot;
+  render(<MomentImage snapshot={day} capture={capture} link="" />);
+  await settle();
+  expect(screen.queryByText(/Nocturne is for twilight and night/)).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Illustrated' }));
+  await settle();
+  const scenes = screen.getByRole('group', { name: 'Horizon' });
+  expect(within(scenes).getByRole('button', { name: 'Nocturne' })).toBeDisabled();
+  expect(screen.getByText(/Nocturne is for twilight and night/)).toBeVisible();
+  expect(postcardInputs.every((input) => input.painting !== 'nocturne')).toBe(true);
 });

@@ -1,5 +1,6 @@
 import { seasonalColours, type LandscapeSeason } from './seasons';
 import { paintCove } from './coast';
+import { paintCity } from './city';
 import type { MomentSnapshot } from '../contracts';
 import { seededRandom } from '../lib/random';
 import { HORIZON_STEP, ISLAND_TOP, MAST_TOP, horizonAltitude, type HorizonVariant } from './scenery';
@@ -20,7 +21,13 @@ import {
   mix,
   noise1,
 } from './paint';
-import { imageSize, type RenderContext2D, type RenderImage } from './scratchCanvas';
+import {
+  context2d,
+  createScratchCanvas,
+  imageSize,
+  type RenderContext2D,
+  type RenderImage,
+} from './scratchCanvas';
 
 /**
  * The land under the illustrated sky. Above the horizon line there is only the chosen horizon
@@ -58,7 +65,14 @@ export interface LandScene {
 }
 
 /** Mist lying in a valley: a band of the horizon's colour that fades upward. */
-function mist(ctx: RenderContext2D, y: number, width: number, colour: Rgb, alpha: number, depth: number) {
+export function mist(
+  ctx: RenderContext2D,
+  y: number,
+  width: number,
+  colour: Rgb,
+  alpha: number,
+  depth: number,
+) {
   const g = ctx.createLinearGradient(0, y - depth, 0, y + depth * 0.4);
   g.addColorStop(0, css(colour, 0));
   g.addColorStop(0.75, css(colour, alpha));
@@ -192,7 +206,7 @@ function landLayer(scene: LandScene, points: Point[], tone: LayerTone, random: (
   ctx.stroke();
 }
 
-interface TreeColours {
+export interface TreeColours {
   dark: Rgb;
   mid: Rgb;
   light: Rgb;
@@ -452,7 +466,7 @@ function copse(
 }
 
 /** One small rounded tree: a leafy mass in shade, with its body and its light out to the edge on the lit side. */
-function crown(
+export function crown(
   scene: LandScene,
   x: number,
   y: number,
@@ -677,7 +691,12 @@ export function paintLandscape(scene: LandScene) {
   ctx.beginPath();
   ctx.rect(0, horizonY + 1, width, ground + 10);
   ctx.clip();
-  if (horizon === 'city' || horizon === 'mountains') {
+  if (horizon === 'city') {
+    paintCity(scene, haze);
+    ctx.restore();
+    return;
+  }
+  if (horizon === 'mountains') {
     const art = scene.landscapeArt;
     if (art) {
       const { width: artWidth, height: artHeight } = imageSize(art);
@@ -687,15 +706,31 @@ export function paintLandscape(scene: LandScene) {
       // Keep the valley floor in shallow postcard strips. Cap the compression for high sky views.
       const h = horizon === 'mountains' ? Math.max(ground, fullHeight * 0.52) : fullHeight;
       const x = (width - w) / 2;
-      const y = horizonY + 1;
+      // The artwork is laid on its own sheet, so the sky's light can be washed over it alone.
+      const sheet = createScratchCanvas(width, Math.ceil(h));
+      const art2d = sheet && context2d(sheet);
+      const into = art2d ?? ctx;
+      const y = art2d ? 0 : horizonY + 1;
       if (horizon === 'mountains') {
         // The valley renders have a small gap at the bottom. Extend an opaque foreground row
         // behind it, preserving each season's rock/snow colours and the transparent skyline.
         const row = Math.floor(artHeight * 0.94);
         const top = (row / artHeight) * h;
-        ctx.drawImage(art, 0, row, artWidth, 1, x, y + top, w, h - top);
+        into.drawImage(art, 0, row, artWidth, 1, x, y + top, w, h - top);
       }
-      ctx.drawImage(art, x, y, w, h);
+      into.drawImage(art, x, y, w, h);
+      if (art2d) {
+        // One light for painted sky and pictured land: the horizon's colour, stronger with distance
+        // and in twilight, as the air between softens the far skyline.
+        const air = mix(palette.horizon, palette.glow, 0.35 * twilight);
+        const wash = art2d.createLinearGradient(0, 0, 0, h);
+        wash.addColorStop(0, css(air, 0.3 + 0.3 * twilight));
+        wash.addColorStop(0.75, css(air, 0.06));
+        art2d.globalCompositeOperation = 'source-atop';
+        art2d.fillStyle = wash;
+        art2d.fillRect(0, 0, width, h);
+        ctx.drawImage(sheet, 0, horizonY + 1);
+      }
     }
     ctx.restore();
     return;

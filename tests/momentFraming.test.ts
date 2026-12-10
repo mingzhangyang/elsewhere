@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { prepareIllustrationScene } from '../packages/sky-engine/src/render';
 import { frameMoment } from '../src/moment/framing';
 import { createProjection } from '../src/moment/projection';
 import { calculateSky } from '../src/domain/astronomy';
@@ -102,6 +103,87 @@ describe('image-only smart framing', () => {
       expect(Math.abs(point.y)).toBeLessThan(0.8);
     }
     expect(project(30, 180).front).toBe(false);
+  });
+
+  it('keeps a wider band of land for images that paint it, without losing the subject', () => {
+    const moon = {
+      ...snapshot,
+      aspect: 1.5,
+      sky: {
+        ...snapshot.sky,
+        moon: { ...sky.moon, altitude: 30, azimuth: 200, illumination: 0.4, visible: true },
+      },
+    };
+    const plain = frameMoment(moon, 'auto');
+    const painted = frameMoment(moon, 'auto', { land: true });
+    expect(painted.view.heading).toBe(plain.view.heading);
+    const horizon = (f: typeof plain) => createProjection(f.view, f.aspect)(0, f.view.heading).y;
+    expect(horizon(painted)).toBeGreaterThan(horizon(plain));
+    expect(horizon(painted)).toBeGreaterThan(-0.75);
+    expectInside(painted, 30, 200);
+    // A realistic image keeps its earlier framing, so its ground plane does not grow.
+    expect(frameMoment(moon, 'auto', { land: false }).view).toEqual(plain.view);
+
+    // A lone planet high in the sky: the painted image widens rather than drop the land.
+    const high = {
+      ...snapshot,
+      aspect: 1.5,
+      sky: { ...snapshot.sky, planets: [{ ...planet('saturn', 220, 0.5), altitude: 42 }] },
+    };
+    const group = frameMoment(high, 'auto', { land: true });
+    expect(horizon(group)).toBeGreaterThan(-0.6);
+    expectInside(group, 42, 220);
+  });
+
+  it('lets a bright Milky Way lead a painted image under a dark sky, unless a bright planet is up', () => {
+    // A moonless August evening in New York: Saturn low in the east, the Milky Way across the south.
+    const when = new Date('2026-08-12T02:30:00Z');
+    const august = calculateSky(PRESETS[0], when);
+    const input: MomentSnapshot = {
+      ...snapshot,
+      sky: { ...august, planets: [{ ...planet('saturn', 100, 0.5), altitude: 12 }] },
+      instant: when,
+      layers: { stars: true, lines: false, labels: false },
+    };
+    const plain = frameMoment(input, 'auto');
+    const painted = frameMoment(input, 'auto', { land: true });
+    const onSaturn = plain.view.heading;
+    expect(Math.abs(onSaturn - 100)).toBeLessThanOrEqual(8);
+    expect(painted.view.heading).not.toBe(plain.view.heading);
+    // The SDK's actual scene preparation must not frame a Milky Way the nocturne cannot paint.
+    const watercolor = prepareIllustrationScene(input, 1200, 800, { style: 'watercolor' });
+    const nocturne = prepareIllustrationScene(input, 1200, 800, { style: 'nocturne', milkyWay: true });
+    expect(watercolor.view).toEqual(painted.view);
+    expect(nocturne.view).toEqual(frameMoment(input, 'auto', { land: true, milkyWay: false }).view);
+    expectInside(nocturne, 12, 100);
+    expect(
+      prepareIllustrationScene(input, 1200, 800, { style: 'nocturne', composition: 'current' }).view,
+    ).toEqual(input.view);
+    // A suburban sky leaves the Milky Way too faint to lead.
+    expect(frameMoment({ ...input, skyBrightness: 'suburban' }, 'auto', { land: true }).view.heading).toBe(
+      onSaturn,
+    );
+    // Jupiter outshines it.
+    const jupiter = {
+      ...input,
+      sky: { ...input.sky, planets: [{ ...planet('jupiter', 100, -2.4), altitude: 12 }] },
+    };
+    expect(frameMoment(jupiter, 'auto', { land: true }).view.heading).toBe(onSaturn);
+  });
+
+  it('never lets the Milky Way lift the painted land out of the picture', () => {
+    // A moonless November night in New York: the brightest stretch of the Milky Way stands high.
+    for (const when of [new Date('2026-11-13T04:00:00Z'), new Date('2026-08-12T02:30:00Z')]) {
+      const night = calculateSky(PRESETS[0], when);
+      const input: MomentSnapshot = {
+        ...snapshot,
+        sky: night,
+        instant: when,
+        layers: { stars: true, lines: false, labels: false },
+      };
+      const { view, aspect } = frameMoment(input, 'auto', { land: true });
+      expect(createProjection(view, aspect)(0, view.heading).y).toBeGreaterThan(-0.6);
+    }
   });
 
   it('preserves a focused object and an explicitly chosen current view', () => {

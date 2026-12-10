@@ -220,3 +220,36 @@ test('a failed Moon texture keeps the SVG inspector fallback', async ({ page }, 
   await shortcut.click();
   await expect(page.getByRole('button', { name: 'Retry image' })).toBeVisible();
 });
+
+test('paints the illustrated nocturne scene at night and keeps it for twilight and night', async ({
+  page,
+}, info) => {
+  test.skip(!['chromium', 'mobile-chromium'].includes(info.project.name), 'Chromium evidence');
+  test.setTimeout(60000);
+  await page.goto('/?scenario=night');
+  await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share this sky' });
+  await dialog.getByRole('button', { name: 'Illustrated', exact: true }).click();
+  const scenes = dialog.getByRole('group', { name: 'Horizon' });
+  await expect(scenes.getByRole('button')).toHaveText(['Ridge', 'Mountains', 'Sea', 'City', 'Nocturne']);
+  const nocturne = scenes.getByRole('button', { name: 'Nocturne' });
+  await expect(nocturne).toBeEnabled();
+  await nocturne.click();
+  await expect(nocturne).toHaveAttribute('aria-pressed', 'true');
+  await expect(scenes.getByRole('button', { name: 'Ridge' })).toHaveAttribute('aria-pressed', 'false');
+  const image = dialog.getByRole('img', { name: /^Keepsake image of the sky/ });
+  await expect(image).toBeVisible({ timeout: 30000 });
+  await expect(dialog.locator('.moment-preview-slot')).not.toHaveAttribute('aria-busy', 'true', {
+    timeout: 30000,
+  });
+  await info.attach('nocturne-night.png', { body: await image.screenshot(), contentType: 'image/png' });
+
+  await page.goto('/?scenario=day');
+  await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
+  const dayDialog = page.getByRole('dialog', { name: 'Share this sky' });
+  await dayDialog.getByRole('button', { name: 'Illustrated', exact: true }).click();
+  await expect(
+    dayDialog.getByRole('group', { name: 'Horizon' }).getByRole('button', { name: 'Nocturne' }),
+  ).toBeDisabled();
+  await expect(dayDialog.getByText(/Nocturne is for twilight and night/)).toBeVisible();
+});

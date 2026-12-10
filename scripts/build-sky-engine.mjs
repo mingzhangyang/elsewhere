@@ -84,7 +84,7 @@ assert(
 );
 const bundle = full.bytes;
 const bundleGzip = full.gzip;
-// Independent SDK budgets; the app's existing 500,000 B aggregate limit is untouched.
+// Independent SDK budgets; the app's aggregate limit lives in build-budget.mjs.
 assert(bundle.length < 750000, 'SDK JavaScript exceeds 750,000 raw bytes.');
 assert(bundleGzip < 250000, 'SDK JavaScript exceeds 250,000 gzip bytes.');
 assert(lite.bytes.length < 275000, 'Lite SDK JavaScript exceeds 275,000 raw bytes.');
@@ -151,14 +151,14 @@ await writeFile(
   JSON.stringify({
     name: '@orangely/sky-engine-landscapes',
     version,
-    description: 'Optional Sky Engine city and mountain landscape artwork',
+    description: 'Optional Sky Engine mountain landscape artwork',
     license: 'MIT',
     files: ['landscapes', 'LICENSE', 'README.md'],
   }),
 );
 await copy('LICENSE', join(landscapeStage, 'LICENSE'));
 await copy('packages/sky-engine/LANDSCAPES.md', join(landscapeStage, 'README.md'));
-for (const folder of ['valley', 'waterfront']) {
+for (const folder of ['valley']) {
   const destination = join(landscapeStage, 'landscapes', folder);
   await mkdir(destination, { recursive: true });
   for (const season of ['spring', 'summer', 'autumn', 'winter']) {
@@ -227,7 +227,7 @@ assert(lunar.size < 600000, 'Optional Moon texture archive exceeds 600,000 bytes
 assert(lunar.files.some((file) => file.path === 'moon-lroc.jpg'));
 assert(!core.files.some((file) => file.path.endsWith('.jpg')), 'Moon texture must remain optional.');
 await copyFile(join(moonStage, 'moon-lroc.jpg'), join(release, 'moon-lroc.jpg'));
-assert.equal(landscapes.files.filter((file) => file.path.endsWith('.webp')).length, 32);
+assert.equal(landscapes.files.filter((file) => file.path.endsWith('.webp')).length, 16);
 for (const file of [
   'sky-engine.mjs',
   'sky-engine.lite.mjs',
@@ -286,7 +286,7 @@ try {
   const installedMoon = join(consumer, 'node_modules/@orangely/sky-engine-moon-texture/moon-lroc.jpg');
   assert.equal(sha256(await readFile(installedMoon)), lunarChecksum);
   const installedArtwork = join(consumer, 'node_modules/@orangely/sky-engine-landscapes/landscapes');
-  for (const folder of ['valley', 'waterfront']) {
+  for (const folder of ['valley']) {
     const expected = await readdir(join(landscapeStage, 'landscapes', folder));
     assert.deepEqual((await readdir(join(installedArtwork, folder))).sort(), expected.sort());
     for (const file of expected) {

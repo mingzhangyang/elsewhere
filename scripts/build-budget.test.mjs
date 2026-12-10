@@ -10,6 +10,7 @@ import {
   buildBudgetChanges,
   formatBuildReport,
   BUILD_LIMITS,
+  BUILD_WARNINGS,
 } from './build-budget.mjs';
 
 async function fixture(order) {
@@ -82,7 +83,7 @@ test('strict budgets compare exact bytes, and warning is separate from gate', as
     await assert.rejects(() => assertBuildBudgets(changed, directory), /Total JS and data gzip/);
     const atLimit = { ...good, largest: { ...good.largest, rawBytes: BUILD_LIMITS.chunkRaw } };
     await assert.rejects(() => assertBuildBudgets(atLimit, directory), /Largest JS chunk/);
-    const warning = { ...good, totalGzip: 480001 };
+    const warning = { ...good, totalGzip: BUILD_WARNINGS.totalGzip + 1 };
     assert.match(formatBuildReport(warning), /WARNING: JS and data gzip/);
     await assertBuildBudgets(warning, directory);
   } finally {

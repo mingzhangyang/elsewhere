@@ -124,7 +124,7 @@ describe('TIMEOUT', () => {
     const moment = await scene();
     vi.useFakeTimers();
     const pending = renderIllustration(canvas(), moment, {
-      landscape: 'city',
+      landscape: 'mountains',
       assetTimeoutMs: 20,
       loadLandscape: () => new Promise<never>(() => {}),
     });
@@ -187,7 +187,7 @@ describe('CANCELLED', () => {
 describe('MISSING_ASSET', () => {
   it('reports missing landscape art, Moon texture and star catalog', async () => {
     const moment = await scene();
-    await expect(renderIllustration(canvas(), moment, { landscape: 'city' })).rejects.toThrow(
+    await expect(renderIllustration(canvas(), moment, { landscape: 'mountains' })).rejects.toThrow(
       skyEngineError('MISSING_ASSET'),
     );
     expect(() =>
@@ -216,7 +216,7 @@ describe('ASSET_FAILED', () => {
     const moment = await scene();
     const failure = new Error('404 landscape');
     const error = await renderIllustration(canvas(), moment, {
-      landscape: 'city',
+      landscape: 'mountains',
       loadLandscape: async () => {
         throw failure;
       },

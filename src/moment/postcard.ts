@@ -9,7 +9,7 @@ import { createCoverProjection } from './projection';
 import { lettering, type ToCanvas } from './illustration';
 import { paintIllustrationPanel } from '../../packages/sky-engine/src/moment/panel';
 import { paintFinish, PAPER } from '../../packages/sky-engine/src/moment/paintFinish';
-import { HORIZON_STEP, horizonAltitude, type HorizonVariant } from './scenery';
+import { HORIZON_STEP, horizonAltitude, type HorizonVariant, type IllustrationStyle } from './scenery';
 import { momentImageCopy } from './imageCopy';
 
 /**
@@ -23,9 +23,18 @@ import { momentImageCopy } from './imageCopy';
 export type MomentStyle = 'realistic' | 'illustrated';
 export const MOMENT_STYLES: MomentStyle[] = ['realistic', 'illustrated'];
 
+/**
+ * The nocturne, a painting of the illustrated style for twilight and night, is offered once the
+ * Sun is this far below the horizon.
+ */
+export const NOCTURNE_SUN_LIMIT = -4;
+export const nocturneAvailable = (sunAltitude: number) => sunAltitude <= NOCTURNE_SUN_LIMIT;
+
 export interface PostcardInput {
   snapshot: MomentSnapshot;
   style: MomentStyle;
+  /** How an illustrated image is painted: watercolour (default) or the nocturne. */
+  painting?: IllustrationStyle;
   horizon: HorizonVariant;
   landscapeArt?: HTMLImageElement | null;
   /** The renderer's frame, captured with the ridge drawn only for the ridge variant. Realistic only. */
@@ -75,6 +84,7 @@ interface TextLine {
 export function drawPostcard({
   snapshot,
   style,
+  painting = 'watercolor',
   horizon,
   landscapeArt,
   capture,
@@ -120,7 +130,7 @@ export function drawPostcard({
         date: m.f.date(instant, zone),
         time: m.f.time(instant, zone),
         zone: m.f.zone(zone, instant),
-      }) + (style === 'illustrated' ? ` · ${m.moment.illustration}` : ''),
+      }) + (style !== 'realistic' ? ` · ${m.moment.illustration}` : ''),
       28,
       600,
       ink,
@@ -156,7 +166,10 @@ export function drawPostcard({
     line(
       m.moment.sentences([
         m.moment.provenance(snapshot.provenance),
-        m.moment.method({ illustrated: style === 'illustrated' }),
+        m.moment.method({ illustrated: style !== 'realistic' }),
+        ...(style === 'illustrated' && painting === 'nocturne'
+          ? [momentImageCopy[i18n.locale].nocturneMethod]
+          : []),
       ]),
       20,
       400,
@@ -188,13 +201,14 @@ export function drawPostcard({
     if (horizon !== 'ridge') drawSilhouette(ctx, toCanvas, view.heading, horizon, sky.sunAltitude, skyH);
   } else {
     paintIllustrationPanel(ctx, width, skyH, snapshot, {
+      style: painting,
       landscape: horizon,
       text: { object: (object) => objectName(object, i18n), pattern: (id) => m.patterns[id] },
       font: FONT,
       landscapeArt,
     });
   }
-  const painted = style === 'illustrated' || !capture;
+  const painted = style !== 'realistic' || !capture;
 
   // The target ring, as the screen draws it over the subject.
   if (subject?.kind === 'object') {
@@ -210,7 +224,7 @@ export function drawPostcard({
       const p = toCanvas(object.altitude, object.azimuth);
       const disc = ((angularDiameter(object) / view.fov) * coverH) / 2;
       const drawn =
-        style === 'illustrated' ? (object.kind === 'moon' ? 42 : object.kind === 'sun' ? 34 : 12) * unit : 0;
+        style !== 'realistic' ? (object.kind === 'moon' ? 42 : object.kind === 'sun' ? 34 : 12) * unit : 0;
       if (p.front) ring = { x: p.x, y: p.y, r: Math.max(26 * unit, disc + 10 * unit, drawn + 12 * unit) };
     }
     if (ring && painted) {

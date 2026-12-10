@@ -22,11 +22,15 @@ function direction({ altitude, azimuth }: HorizontalPosition): [number, number, 
   return [Math.cos(a) * Math.sin(z), Math.sin(a), -Math.cos(a) * Math.cos(z)];
 }
 
-/** Keep a little foreground when possible; never move an object to make room for it. */
+// Set for the duration of one synchronous frameMoment call: whether the image paints land.
+let land = false;
+
+/** Keep a little foreground when possible, and a wider band where land is painted; never move an
+ * object out of the frame to make room for it. */
 function aim(target: HorizontalPosition, fov = 66, offset = 8): CameraView {
   return {
     heading: wrap(target.azimuth - offset),
-    altitude: clamp(target.altitude - fov * 0.18, 19, 90),
+    altitude: clamp(target.altitude - fov * (land ? 0.24 : 0.18), land ? 12 : 19, 90),
     fov,
   };
 }
@@ -74,7 +78,8 @@ function planetView(planets: readonly WeightedPosition[], aspect: number): Camer
       for (const offset of [8, 0, -8]) {
         const view = aim(center, fov, offset);
         const project = createProjection(view, aspect);
-        let score = -(fov - 66) * 0.015;
+        // Room for painted land under a high group is worth a wider view.
+        let score = -(fov - 66) * 0.015 + (land && project(0, view.heading).y > -0.6 ? 0.5 : 0);
         let count = 0;
         for (const p of planets) {
           const point = project(p.altitude, p.azimuth);
@@ -91,7 +96,10 @@ function planetView(planets: readonly WeightedPosition[], aspect: number): Camer
 }
 
 /** Find an actual above-horizon part of the Galactic plane, favouring the bright inner Galaxy. */
-function galaxyTarget(snapshot: MomentSnapshot): HorizontalPosition | undefined {
+function galaxyTarget(
+  snapshot: MomentSnapshot,
+  highest = 80,
+): (HorizontalPosition & { share: number }) | undefined {
   const { sky, weather, skyBrightness } = snapshot;
   const share =
     milkyWayVisibility(limitingMagnitude(skyBrightness, sky.moon), sky.sunAltitude) *
@@ -99,7 +107,7 @@ function galaxyTarget(snapshot: MomentSnapshot): HorizontalPosition | undefined 
   if (share < 0.15) return undefined;
   const galactic = createSceneToGalactic(sky.starField);
   let best: (HorizontalPosition & { score: number }) | undefined;
-  for (let altitude = 20; altitude <= 80; altitude += 10) {
+  for (let altitude = 20; altitude <= highest; altitude += 10) {
     for (let azimuth = 0; azimuth < 360; azimuth += 10) {
       const [x, y, z] = galactic(direction({ altitude, azimuth }));
       const latitude = Math.asin(clamp(z, -1, 1)) / RAD;
@@ -111,7 +119,7 @@ function galaxyTarget(snapshot: MomentSnapshot): HorizontalPosition | undefined 
       if (!best || score > best.score) best = { altitude, azimuth, score };
     }
   }
-  return best && best.score > 0.2 ? best : undefined;
+  return best && best.score > 0.2 ? { ...best, share } : undefined;
 }
 
 /** Image-only composition. An explicitly focused and still-centered object is recorded by App as
@@ -120,9 +128,10 @@ function galaxyTarget(snapshot: MomentSnapshot): HorizontalPosition | undefined 
 export function frameMoment(
   snapshot: MomentSnapshot,
   mode: MomentFraming,
-  options?: { aspect?: number; milkyWay?: boolean },
+  options?: { aspect?: number; milkyWay?: boolean; land?: boolean },
 ): MomentSnapshot {
   if (mode === 'current' || snapshot.subject?.kind === 'object') return snapshot;
+  land = !!options?.land;
   const { sky, weather, skyBrightness, layers } = snapshot;
   // The postcard defaults to its clamped sky panel aspect; standalone callers supply the actual
   // output aspect so a desktop or phone viewport cannot crop out the subject.
@@ -137,10 +146,17 @@ export function frameMoment(
       const planets = sky.planets
         .filter((p) => p.visible && planetVisibilityFactors(p, sky, weather, skyBrightness).combined >= 0.2)
         .map((p) => ({ ...p, weight: 1 + clamp(-p.magnitude, 0, 4) * 0.25 }));
-      view = planetView(planets, aspect);
+      const galaxy = !layers.stars || options?.milkyWay === false ? undefined : galaxyTarget(snapshot);
+      // A painted image under a dark sky shows the Milky Way best: it leads unless a bright planet
+      // does, and only where it stands low enough to keep the painted land in the picture.
+      const lowGalaxy = land && galaxy && galaxy.share >= 0.5 ? galaxyTarget(snapshot, 40) : undefined;
+      if (lowGalaxy && !planets.some((p) => p.magnitude < -1)) {
+        const low = aimForAspect(lowGalaxy, aspect);
+        if (createProjection(low, aspect)(0, low.heading).y > -0.6) view = low;
+      }
+      view ??= planetView(planets, aspect);
       if (!view && sky.sunAltitude >= -6) view = aimForAspect(sky.sun, aspect);
       if (!view && layers.stars) {
-        const galaxy = options?.milkyWay === false ? undefined : galaxyTarget(snapshot);
         if (galaxy) view = aimForAspect(galaxy, aspect);
         else {
           let best: { star: HorizontalPosition; score: number } | undefined;

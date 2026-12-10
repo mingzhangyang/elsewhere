@@ -12,6 +12,9 @@ export const momentImageCopy = {
     currentFraming: 'Current view',
     clearSkyImage: 'Clear Sky for image (default; does not change the live sky or shared link)',
     clearSkyBadge: 'Clear Sky mode · clouds removed',
+    nocturne: 'Nocturne',
+    nocturneDaylight: 'Nocturne is for twilight and night: choose a time after sunset.',
+    nocturneMethod: 'The town, its trees and lamps are illustrative.',
   },
   'zh-Hans': {
     section: '纪念图片',
@@ -20,6 +23,9 @@ export const momentImageCopy = {
     currentFraming: '当前视角',
     clearSkyImage: '图片使用晴朗天空（默认；不改变实时天空或分享链接）',
     clearSkyBadge: 'Clear Sky 模式 · 已移除云层',
+    nocturne: '夜色',
+    nocturneDaylight: '夜色只适用于黄昏和夜晚：请选择日落之后的时间。',
+    nocturneMethod: '小镇、树木和路灯为示意。',
   },
 } satisfies Record<
   Locale,
@@ -30,6 +36,9 @@ export const momentImageCopy = {
     currentFraming: string;
     clearSkyImage: string;
     clearSkyBadge: string;
+    nocturne: string;
+    nocturneDaylight: string;
+    nocturneMethod: string;
   }
 >;
 

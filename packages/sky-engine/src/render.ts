@@ -7,7 +7,7 @@ import type {
 import { catalogFor, CONSTELLATIONS } from './domain/stars';
 import { frameMoment, framePattern } from './moment/framing';
 import { paintIllustrationPanel, type IllustrationPanelOptions } from './moment/panel';
-import { HORIZON_VARIANTS } from './moment/scenery';
+import { HORIZON_VARIANTS, ILLUSTRATION_STYLES } from './moment/scenery';
 import { landscapeLight, landscapeSeason, type LandscapeSeason } from './moment/seasons';
 import { loadResource, validateTimeout } from './resources';
 import { mergeLayers, validateAspect, validateView } from './validation';
@@ -16,6 +16,7 @@ import { requireContext } from './moment/imageCanvas';
 import { isDecodedImage, type RenderCanvas, type RenderImage } from './moment/scratchCanvas';
 
 export interface LandscapeRequest {
+  /** Always `'mountains'`: the city is painted. `'city'` remains in the type for compatibility. */
   landscape: 'city' | 'mountains';
   season: LandscapeSeason;
   light: ReturnType<typeof landscapeLight>;
@@ -82,7 +83,7 @@ export function prepareIllustrationScene(
   height: number,
   options: Pick<
     RenderIllustrationOptions,
-    'composition' | 'layers' | 'patterns' | 'milkyWay' | 'catalog'
+    'composition' | 'layers' | 'patterns' | 'milkyWay' | 'catalog' | 'style'
   > = {},
 ): MomentSnapshot {
   const aspect = outputAspect(width, height);
@@ -94,7 +95,13 @@ export function prepareIllustrationScene(
   const snapshot = { ...scene, layers: mergeLayers(scene.layers, options.layers) };
   const mode = options.composition ?? 'auto';
   if (mode === 'current') return snapshot;
-  if (mode === 'auto') return frameMoment(snapshot, mode, { aspect, milkyWay: options.milkyWay });
+  if (mode === 'auto') {
+    return frameMoment(snapshot, mode, {
+      aspect,
+      milkyWay: options.style === 'nocturne' ? false : options.milkyWay,
+      land: true,
+    });
+  }
   if (typeof mode !== 'object' || mode === null || typeof mode.pattern !== 'string') {
     throw invalidInput('Invalid illustration composition.');
   }
@@ -116,12 +123,15 @@ export async function renderIllustration(
   const { width, height } = canvas;
   const snapshot = prepareIllustrationScene(scene, width, height, options);
   const landscape = options.landscape ?? 'ridge';
+  const style = options.style ?? 'watercolor';
+  if (!ILLUSTRATION_STYLES.includes(style)) throw invalidInput('Invalid illustration style.');
   if (!HORIZON_VARIANTS.includes(landscape)) throw invalidInput('Invalid landscape.');
   const assetTimeoutMs = validateTimeout(options.assetTimeoutMs ?? 10000);
   if (options.signal?.aborted) throw cancelled('Illustration cancelled.');
   const ctx = requireContext(canvas);
   let landscapeArt = options.landscapeArt;
-  if (landscape === 'city' || landscape === 'mountains') {
+  // Only the mountains use artwork: the city, ridge and sea are painted, as is the nocturne's town.
+  if (style === 'watercolor' && landscape === 'mountains') {
     const loader = options.loadLandscape;
     if (!landscapeArt && loader) {
       const request: LandscapeRequest = {
