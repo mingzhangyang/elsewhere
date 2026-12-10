@@ -161,6 +161,21 @@ describe('image-only smart framing', () => {
     expect(frameMoment(jupiter, 'auto', { land: true }).view.heading).toBe(onSaturn);
   });
 
+  it('never lets the Milky Way lift the painted land out of the picture', () => {
+    // A moonless November night in New York: the brightest stretch of the Milky Way stands high.
+    for (const when of [new Date('2026-11-13T04:00:00Z'), new Date('2026-08-12T02:30:00Z')]) {
+      const night = calculateSky(PRESETS[0], when);
+      const input: MomentSnapshot = {
+        ...snapshot,
+        sky: night,
+        instant: when,
+        layers: { stars: true, lines: false, labels: false },
+      };
+      const { view, aspect } = frameMoment(input, 'auto', { land: true });
+      expect(createProjection(view, aspect)(0, view.heading).y).toBeGreaterThan(-0.6);
+    }
+  });
+
   it('preserves a focused object and an explicitly chosen current view', () => {
     const focused: MomentSnapshot = {
       ...snapshot,

@@ -372,7 +372,8 @@ available.
 - `frameMoment(snapshot, mode: MomentFraming, options?)`: automatic image framing. `options`:
   `aspect` (output aspect), `milkyWay` (`false` to skip aiming at the Galaxy), `land` (`true` for
   an image that paints the ground: keeps a wider band of it below the subject, and lets a strongly
-  visible Milky Way lead unless a planet brighter than magnitude −1 is up).
+  visible Milky Way lead, when a bright stretch of it is low enough to keep the land in the picture,
+  unless a planet brighter than magnitude −1 is up).
 
 ### Painting
 

@@ -15,7 +15,8 @@ each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (
 - `frameMoment` accepts `land: true` for images that paint the ground: the camera tilts lower and a
   high planet group may be framed wider, so a wider band of land stays in the picture; and under a
   sky dark enough for the Milky Way to show strongly (visibility 0.5 or more), the Milky Way leads
-  unless a planet brighter than magnitude −1 is up. The subject stays in the frame, and calls
+  unless a planet brighter than magnitude −1 is up, provided a bright stretch of it stands low
+  enough (40° or lower) to keep the land in the picture. The subject stays in the frame, and calls
   without the option frame exactly as before.
 
 ### Changed
@@ -24,8 +25,8 @@ each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (
   `composition: 'auto'`) now uses `land: true`, so the chosen horizon (ridge, mountains, sea or city)
   shows clearly under a Moon or planet high in the sky instead of shrinking to a strip at the edge.
 - **The city is painted.** `landscape: 'city'` no longer uses artwork: the SDK paints a riverside
-  city seen from high ground across the water, in rows that pale with distance around a downtown and
-  its landmark tower, with trees and lamps on the quay, windows lit from dusk on, and the city's light
+  city seen from high ground across the water, each building at its own depth and paler with
+  distance, crowding around a downtown and its landmark tower and opening onto parks between, with trees and lamps on the quay, windows lit from dusk on, and the city's light
   broken on the river. `loadLandscape` is no longer called for the city, and the optional landscape
   archive ships only the mountain artwork.
 - Mountain artwork takes the sky's light: a wash of the horizon's colour, stronger in the

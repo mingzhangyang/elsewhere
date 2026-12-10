@@ -96,7 +96,10 @@ function planetView(planets: readonly WeightedPosition[], aspect: number): Camer
 }
 
 /** Find an actual above-horizon part of the Galactic plane, favouring the bright inner Galaxy. */
-function galaxyTarget(snapshot: MomentSnapshot): (HorizontalPosition & { share: number }) | undefined {
+function galaxyTarget(
+  snapshot: MomentSnapshot,
+  highest = 80,
+): (HorizontalPosition & { share: number }) | undefined {
   const { sky, weather, skyBrightness } = snapshot;
   const share =
     milkyWayVisibility(limitingMagnitude(skyBrightness, sky.moon), sky.sunAltitude) *
@@ -104,7 +107,7 @@ function galaxyTarget(snapshot: MomentSnapshot): (HorizontalPosition & { share: 
   if (share < 0.15) return undefined;
   const galactic = createSceneToGalactic(sky.starField);
   let best: (HorizontalPosition & { score: number }) | undefined;
-  for (let altitude = 20; altitude <= 80; altitude += 10) {
+  for (let altitude = 20; altitude <= highest; altitude += 10) {
     for (let azimuth = 0; azimuth < 360; azimuth += 10) {
       const [x, y, z] = galactic(direction({ altitude, azimuth }));
       const latitude = Math.asin(clamp(z, -1, 1)) / RAD;
@@ -144,9 +147,13 @@ export function frameMoment(
         .filter((p) => p.visible && planetVisibilityFactors(p, sky, weather, skyBrightness).combined >= 0.2)
         .map((p) => ({ ...p, weight: 1 + clamp(-p.magnitude, 0, 4) * 0.25 }));
       const galaxy = !layers.stars || options?.milkyWay === false ? undefined : galaxyTarget(snapshot);
-      // A painted image under a dark sky shows the Milky Way best: it leads unless a bright planet does.
-      if (land && galaxy && galaxy.share >= 0.5 && !planets.some((p) => p.magnitude < -1))
-        view = aimForAspect(galaxy, aspect);
+      // A painted image under a dark sky shows the Milky Way best: it leads unless a bright planet
+      // does, and only where it stands low enough to keep the painted land in the picture.
+      const lowGalaxy = land && galaxy && galaxy.share >= 0.5 ? galaxyTarget(snapshot, 40) : undefined;
+      if (lowGalaxy && !planets.some((p) => p.magnitude < -1)) {
+        const low = aimForAspect(lowGalaxy, aspect);
+        if (createProjection(low, aspect)(0, low.heading).y > -0.6) view = low;
+      }
       view ??= planetView(planets, aspect);
       if (!view && sky.sunAltitude >= -6) view = aimForAspect(sky.sun, aspect);
       if (!view && layers.stars) {
