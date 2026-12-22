@@ -203,3 +203,63 @@ test('back to sky restores the shared URL, UTC, location and camera', async ({ p
   await expect(page.getByRole('heading', { name: 'New York', exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: /Facing S, 180 degrees/ })).toBeVisible();
 });
+
+test('explorer and share dialog hand off the current moment into #create', async ({ page }) => {
+  test.setTimeout(90000);
+  const shared =
+    '/#sky=' +
+    encodeURIComponent(
+      JSON.stringify({
+        version: 1,
+        location: {
+          id: 'new-york',
+          name: 'New York',
+          country: 'United States',
+          latitude: 40.7128,
+          longitude: -74.006,
+          elevation: 10,
+          timezone: 'America/New_York',
+        },
+        instant: '2026-01-10T05:00:00.000Z',
+        camera: { heading: 180, altitude: 40, fov: 50 },
+        layers: { stars: true, lines: false, labels: true },
+        custom: null,
+        clearSky: true,
+      }),
+    );
+  await page.goto(shared);
+  await expect(page.getByRole('heading', { name: 'New York', exact: true })).toBeVisible();
+  const originalHash = new URL(page.url()).hash;
+
+  // 1. Direct handoff from the live explorer HUD link auto-prefills and generates the HYG chart.
+  await page.getByRole('link', { name: 'Make my sky' }).click();
+  await expect(page).toHaveURL(/#create$/);
+  await expect(page.getByRole('button', { name: 'Change location, New York' })).toBeVisible();
+  await expect(page.getByLabel('Gregorian date')).toHaveValue('2026-01-10');
+  await expect(page.getByLabel(/^Local time at the event/)).toHaveValue('00:00');
+  await expect(page.getByText('Your image is ready to save, share or explore.')).toBeVisible({
+    timeout: 45000,
+  });
+  await expect(page.getByRole('button', { name: 'Save PNG' })).toBeEnabled();
+  await page.getByLabel(/^Title/).fill('Midnight over Manhattan');
+
+  // Returning restores the shared explorer URL and camera.
+  await page.getByRole('button', { name: 'Back to the sky' }).click();
+  await expect.poll(() => new URL(page.url()).hash).toBe(originalHash);
+  await expect(page.getByRole('heading', { name: 'New York', exact: true })).toBeVisible();
+
+  // 2. Handoff from inside the Share dialog carries the frozen moment and preserves draft wording.
+  await page.getByRole('button', { name: 'Share this sky', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Share this sky' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Make a star map of this moment' }).click();
+  await expect(page).toHaveURL(/#create$/);
+  await expect(page.getByRole('button', { name: 'Change location, New York' })).toBeVisible();
+  await expect(page.getByLabel('Gregorian date')).toHaveValue('2026-01-10');
+  await expect(page.getByLabel(/^Local time at the event/)).toHaveValue('00:00');
+  await expect(page.getByLabel(/^Title/)).toHaveValue('Midnight over Manhattan');
+  await expect(page.getByText('Your image is ready to save, share or explore.')).toBeVisible({
+    timeout: 45000,
+  });
+  await expect(page.getByRole('button', { name: 'Save PNG' })).toBeEnabled();
+});

@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import LocationPicker from './LocationPicker';
 import './memorialTimeForm.css';
-import { useI18n } from '../i18n';
-import { memorialMessages } from '../i18n/memorial';
+import { useI18n, useI18nNamespace, type CreatorMessages } from '../i18n';
 import {
   changeMemorialLocation,
   createReferenceDraft,
@@ -69,32 +68,61 @@ export function memorialFieldsToDraft(fields: MemorialTimeFields): MemorialTimeD
   return { ...referenceDraft, choiceUtc: fields.choiceUtc };
 }
 
-export default function MemorialTimeForm({
-  initialDraft,
-  initialInput,
-  onDraftChange,
-  onResolved,
-  onInvalidated,
-  submitMode = 'check',
-}: {
+interface MemorialTimeFormProps {
   /** Existing SM1 restoration API (also used outside the creator). */
   initialDraft?: MemorialTimeDraft;
   /** Preserve even incomplete form values when returning from the explorer. */
   initialInput?: MemorialTimeFields;
+  /** Automatically resolve a prefilled city/time handed off from the live explorer. */
+  autoResolve?: boolean;
   onDraftChange?: (fields: MemorialTimeFields) => void;
   onResolved: (value: MemorialTime) => void;
   onInvalidated?: () => void;
   submitMode?: 'check' | 'create';
-}) {
+}
+
+export default function MemorialTimeForm(props: MemorialTimeFormProps) {
+  const { m } = useI18n();
+  const { messages: t, failed, retry } = useI18nNamespace('creator');
+  if (!t) {
+    return (
+      <div className="memorial-time-form" role="status">
+        <p className="form-status">{failed ? m.notices['language-unavailable'] : m.document.loading}</p>
+        {failed && (
+          <button type="button" className="secondary-button" onClick={retry}>
+            {m.objects.tryAgain}
+          </button>
+        )}
+      </div>
+    );
+  }
+  return <MemorialTimeFormContent {...props} t={t} />;
+}
+
+function MemorialTimeFormContent({
+  initialDraft,
+  initialInput,
+  autoResolve = false,
+  onDraftChange,
+  onResolved,
+  onInvalidated,
+  submitMode = 'check',
+  t,
+}: MemorialTimeFormProps & { t: CreatorMessages }) {
   const { locale, m } = useI18n();
-  const t = memorialMessages(locale);
   const radioName = useId();
   const [fields, setFields] = useState<MemorialTimeFields>(() => initialInput ?? initialFields(initialDraft));
   const [feedback, setFeedback] = useState<Feedback>(null);
   const generation = useRef(0);
   const previousInitialDraft = useRef(initialDraft);
   const initialInputOnce = useRef(initialInput);
+  const autoResolveOnce = useRef(autoResolve);
+  const onResolvedRef = useRef(onResolved);
   const onInvalidatedRef = useRef(onInvalidated);
+
+  useEffect(() => {
+    onResolvedRef.current = onResolved;
+  }, [onResolved]);
 
   useEffect(() => {
     onInvalidatedRef.current = onInvalidated;
@@ -125,7 +153,7 @@ export default function MemorialTimeForm({
     }
     const ticket = ++generation.current;
     void restoreMemorialDraft(draft)
-      .then((restoration) => {
+      .then(async (restoration) => {
         if (ticket !== generation.current) return;
         if (restoration.status === 'error') {
           if (initialDraft) setFields(initialFields());
@@ -135,11 +163,19 @@ export default function MemorialTimeForm({
         }
         if (initialDraft) setFields(initialFields(restoration.draft));
         else setFields((previous) => ({ ...previous, choiceUtc: restoration.draft.choiceUtc }));
-        setFeedback(
-          restoration.status === 'needs-confirmation'
-            ? { type: 'restore-error', code: restoration.code }
-            : null,
-        );
+        if (restoration.status === 'needs-confirmation') {
+          setFeedback({ type: 'restore-error', code: restoration.code });
+          return;
+        }
+        setFeedback(null);
+        if (autoResolveOnce.current) {
+          setFeedback({ type: 'loading' });
+          const resolved = await resolveMemorialTime(restoration.draft);
+          if (ticket !== generation.current) return;
+          autoResolveOnce.current = false;
+          setFeedback({ type: 'result', result: resolved });
+          if (resolved.status === 'resolved') onResolvedRef.current(resolved.value);
+        }
       })
       .catch(() => {
         if (ticket === generation.current) setFeedback({ type: 'unexpected' });

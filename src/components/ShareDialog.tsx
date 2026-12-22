@@ -1,11 +1,12 @@
 import { forwardRef, lazy, Suspense, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Check, Share2, X } from 'lucide-react';
+import { Check, Share2, Sparkles, X } from 'lucide-react';
 import type { AppNotice } from '../types';
 import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture, SkyCaptureOptions } from '../renderer/createSkyRenderer';
 import { cityLevel, explorationUrl, type Exploration } from '../lib/persistence';
 import { isDeviceLocation } from '../lib/locations';
-import { useI18n } from '../i18n';
+import type { ExplorerMomentHandoff } from '../lib/skyCreatorDraft';
+import { useI18n, useI18nNamespace } from '../i18n';
 import { objectName } from '../i18n/names';
 
 // Load the image drawing code when the share dialog opens, not on the main exploration screen.
@@ -13,10 +14,11 @@ import { objectName } from '../i18n/names';
 const MomentImage = lazy(() => import('./MomentImage').catch(() => ({ default: MomentUnavailable })));
 export function MomentUnavailable() {
   const { m } = useI18n();
+  const { messages: moment } = useI18nNamespace('moment');
   return (
     <div className="moment-preview-slot" aria-busy="false">
       <div className="moment-preview-transition" role="status">
-        {m.moment.failed}
+        {moment?.postcard.failed ?? m.notices['language-unavailable']}
       </div>
     </div>
   );
@@ -37,10 +39,12 @@ interface Props {
   includesCustomWeather: boolean;
   onNotice: (notice: AppNotice) => void;
   capture: (options: SkyCaptureOptions) => SkyCapture | null;
+  /** Opens #create prefilled with the frozen moment shown in this share dialog. */
+  onCreateStarMap?: (moment: ExplorerMomentHandoff) => void;
 }
 
 const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
-  { includesCustomWeather, onNotice, capture },
+  { includesCustomWeather, onNotice, capture, onCreateStarMap },
   ref,
 ) {
   const i18n = useI18n();
@@ -53,7 +57,13 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
   // The link last written to the clipboard: "Copied" shows only while it is the link on screen, so
   // unticking "exact location" after copying never leaves a precise link looking like the rounded one.
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
-  const controls = useRef<HTMLDivElement>(null);
+  const [controlsTarget, setControlsTarget] = useState<HTMLDivElement | null>(null);
+  // Load the moment/share copy chunk only when the user actually opens the dialog.
+  const {
+    messages: moment,
+    failed: copyFailed,
+    retry: retryCopy,
+  } = useI18nNamespace('moment', request !== null);
   useImperativeHandle(
     ref,
     () => ({
@@ -100,82 +110,135 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
     <dialog
       ref={dialog}
       className="share-dialog"
-      aria-labelledby="share-title"
+      aria-labelledby={request ? 'share-title' : undefined}
       onClose={() => setRequest(null)}
     >
-      <div className="dialog-heading">
-        <div>
-          <p className="eyebrow">{m.share.eyebrow}</p>
-          <h2 id="share-title">{m.share.title}</h2>
-        </div>
-        <button className="icon-button" aria-label={m.share.close} onClick={() => dialog.current?.close()}>
-          <X />
-        </button>
-      </div>
-      <div className="share-layout">
-        <section className="share-link-panel" aria-label={m.share.field}>
-          <p className="share-description">
-            {m.moment.sentences([
-              m.share.includes({ focus: subjectName, customWeather: includesCustomWeather }),
-              ...(subjectName ? [m.share.arrival({ subject: subjectName })] : []),
-            ])}
-          </p>
-          <label className="share-field">
-            {m.share.field}
-            <input ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
-          </label>
-          <button className="primary-button full" onClick={copy}>
-            {copied ? <Check size={17} /> : <Share2 size={17} />}
-            {copied ? m.share.copied : m.share.copy}
-          </button>
-          {device && shared && (
-            <div className="share-location-settings">
-              <p className="privacy-note">
-                {precise
-                  ? m.share.device({
-                      latitude: shared.location.latitude,
-                      longitude: shared.location.longitude,
-                    })
-                  : m.share.deviceRounded({
-                      latitude: shared.location.latitude,
-                      longitude: shared.location.longitude,
-                    })}
-              </p>
-              <label className="share-precise">
-                <input
-                  type="checkbox"
-                  checked={precise}
-                  onChange={(event) => setPrecise(event.target.checked)}
-                />
-                {m.share.precise}
-              </label>
+      {request && !moment && (
+        <>
+          <div className="dialog-heading">
+            <div>
+              <h2 id="share-title">{m.controls.share}</h2>
             </div>
-          )}
-          <div ref={controls} className="share-image-controls" />
-        </section>
-        <section className="share-image-panel">
-          {request && (
-            <Suspense
-              fallback={
-                <div className="moment-preview-slot" aria-busy="true">
-                  <div className="moment-preview-transition" role="status">
-                    <span className="moment-preview-orbit" aria-hidden="true" />
-                    {m.moment.drawing}
-                  </div>
-                </div>
-              }
+            <button
+              className="icon-button"
+              aria-label={m.inspector.close}
+              onClick={() => dialog.current?.close()}
             >
-              <MomentImage
-                snapshot={request.snapshot}
-                initialStyle={request.initialStyle}
-                capture={capture}
-                link={link}
-                controlsTarget={controls.current}
-              />
-            </Suspense>
-          )}
-        </section>
-      </div>
+              <X />
+            </button>
+          </div>
+          <div className="moment-preview-slot" aria-busy={!copyFailed}>
+            <div className="moment-preview-transition" role="status">
+              {!copyFailed && <span className="moment-preview-orbit" aria-hidden="true" />}
+              {copyFailed ? m.notices['language-unavailable'] : m.document.loading}
+              {copyFailed && (
+                <button className="secondary-button" onClick={retryCopy}>
+                  {m.objects.tryAgain}
+                </button>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+      {request && moment && (
+        <>
+          <div className="dialog-heading">
+            <div>
+              <p className="eyebrow">{moment.share.eyebrow}</p>
+              <h2 id="share-title">{moment.share.title}</h2>
+            </div>
+            <button
+              className="icon-button"
+              aria-label={moment.share.close}
+              onClick={() => dialog.current?.close()}
+            >
+              <X />
+            </button>
+          </div>
+          <div className="share-layout">
+            <section className="share-link-panel" aria-label={moment.share.field}>
+              <p className="share-description">
+                {moment.postcard.sentences([
+                  moment.share.includes({ focus: subjectName, customWeather: includesCustomWeather }),
+                  ...(subjectName ? [moment.share.arrival({ subject: subjectName })] : []),
+                ])}
+              </p>
+              <label className="share-field">
+                {moment.share.field}
+                <input ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
+              </label>
+              <button className="primary-button full" onClick={copy}>
+                {copied ? <Check size={17} /> : <Share2 size={17} />}
+                {copied ? moment.share.copied : moment.share.copy}
+              </button>
+              {device && shared && (
+                <div className="share-location-settings">
+                  <p className="privacy-note">
+                    {precise
+                      ? moment.share.device({
+                          latitude: shared.location.latitude,
+                          longitude: shared.location.longitude,
+                        })
+                      : moment.share.deviceRounded({
+                          latitude: shared.location.latitude,
+                          longitude: shared.location.longitude,
+                        })}
+                  </p>
+                  <label className="share-precise">
+                    <input
+                      type="checkbox"
+                      checked={precise}
+                      onChange={(event) => setPrecise(event.target.checked)}
+                    />
+                    {moment.share.precise}
+                  </label>
+                </div>
+              )}
+              <div ref={setControlsTarget} className="share-image-controls" />
+              {onCreateStarMap && (
+                <div className="share-creator-handoff">
+                  <p className="muted">{moment.share.starMapNote}</p>
+                  <button
+                    type="button"
+                    className="secondary-button full"
+                    onClick={() => {
+                      const handoff: ExplorerMomentHandoff = {
+                        location: request.exploration.location,
+                        instant: new Date(request.exploration.instant),
+                      };
+                      dialog.current?.close();
+                      onCreateStarMap(handoff);
+                    }}
+                  >
+                    <Sparkles size={16} aria-hidden="true" />
+                    {moment.share.starMapAction}
+                  </button>
+                </div>
+              )}
+            </section>
+            <section className="share-image-panel">
+              <Suspense
+                fallback={
+                  <div className="moment-preview-slot" aria-busy="true">
+                    <div className="moment-preview-transition" role="status">
+                      <span className="moment-preview-orbit" aria-hidden="true" />
+                      {moment.postcard.drawing}
+                    </div>
+                  </div>
+                }
+              >
+                <MomentImage
+                  snapshot={request.snapshot}
+                  initialStyle={request.initialStyle}
+                  capture={capture}
+                  link={link}
+                  controlsTarget={controlsTarget}
+                />
+              </Suspense>
+            </section>
+          </div>
+        </>
+      )}
     </dialog>
   );
 });

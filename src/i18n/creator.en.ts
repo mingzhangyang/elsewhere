@@ -1,0 +1,77 @@
+/**
+ * English copy for the #create memorial star-map flow. Loaded on demand as its own per-language
+ * chunk (`creator.en`) and never part of the explorer startup bundle.
+ */
+const en = {
+  title: 'Choose a moment',
+  intro: 'Enter a date and the event city’s local time to make a star map of that moment.',
+  city: 'Event city',
+  zone: ({ timeZone }: { timeZone: string }) => `Time zone: ${timeZone}`,
+  chooseCityHint: 'Select a city from the suggestions or search results.',
+  date: 'Gregorian date',
+  precision: 'How certain is the time?',
+  exact: 'I know the time',
+  unknown: 'I don’t know the time',
+  localTime: 'Local time at the event',
+  exactNote: 'Use the local clock at the chosen city, not your device time.',
+  referenceTime: 'Reference local time',
+  referenceNote: 'A calculation reference only, defaulting to 22:00. It is not an exact event time.',
+  cityRequired: 'Select an event city to continue.',
+  unexpected: 'The time could not be checked. Please try again.',
+  errors: {
+    'invalid-date': 'Enter a valid Gregorian date, including the year.',
+    'invalid-time': 'Enter a valid local time between 00:00 and 23:59.',
+    'invalid-location': 'The selected place has invalid coordinates. Choose another city.',
+    'invalid-timezone': 'The selected place has an invalid time zone. Choose another city.',
+    'nonexistent-time': 'This local clock time never occurred due to a clock change. Choose another time.',
+    'out-of-range': 'The calculated UTC instant must be between 1900 and 2100.',
+    'invalid-choice':
+      'This time choice is no longer valid. Review your input, then check again; select an offset if asked.',
+  },
+  ambiguous: 'This local clock time occurred twice. Select the intended offset:',
+  ambiguousRestricted:
+    'This time occurred twice, but only the following offset is in the supported UTC range. Confirm it:',
+  candidate: ({ utc, offset }: { utc: string; offset: string }) => `Offset ${offset} · UTC ${utc}`,
+  ready: ({ utc, offset }: { utc: string; offset: string }) => `Resolved: ${utc} · UTC offset ${offset}`,
+  checking: 'Checking the time…',
+  submit: 'Check time',
+  createSubmit: 'Create my star map',
+  creatorEyebrow: 'Elsewhere · Sky moments',
+  creatorHeading: 'The sky remembers',
+  creatorIntro: 'A little piece of the universe, just as it was for your moment.',
+  backToSky: 'Back to the sky',
+  previewHeading: 'Your keepsake',
+  actionsHeading: 'Save and explore',
+  previewEmpty: 'Choose your moment to reveal its stars.',
+  previewOld: 'Updating the preview. The previous image cannot be saved.',
+  editingHeading: 'Make it yours',
+  titleLabel: 'Title · optional (40 characters)',
+  phraseLabel: 'A note to remember · optional (80 characters)',
+  themeLabel: 'Color of your sky',
+  midnight: 'Starlight letter · midnight',
+  paper: 'Rose paper · light',
+  loadingCatalog: 'Loading the real star catalog and calculating positions…',
+  rendering: 'Composing your star map with prepared fonts…',
+  preparingPng: 'Preparing the matching high-resolution PNG…',
+  readyForDownload: 'Your image is ready to save, share or explore.',
+  downloadPng: 'Save PNG',
+  shareImage: 'Share image',
+  exploreThisSky: 'Explore this sky',
+  retry: 'Try again',
+  catalogError: 'The star catalog could not be loaded. Your inputs are safe. Check the connection and retry.',
+  generationError: 'This star map could not be prepared. Your inputs are safe. Please retry.',
+  downloadRequested:
+    'PNG download requested. Check your browser downloads or Files app; this does not confirm a Photos save.',
+  imageOpened: 'The PNG was opened for saving. Use your browser or system save action.',
+  shareCompleted: 'The system share sheet finished. Delivery to another app is not confirmed.',
+  shareError: 'Image sharing was not available. You can still save the PNG.',
+  downloadError: 'The browser could not start the PNG save. Try again.',
+  referenceNotice: 'Reference time is only a calculation assumption, not an exact event time.',
+  scienceNotice:
+    'Scientific diagram: daylight, weather and naked-eye visibility are not simulated in the artwork.',
+  languageToggle: '中文',
+  languageSwitchLabel: 'Switch to Simplified Chinese',
+};
+
+export type CreatorMessages = typeof en;
+export default en;

@@ -61,16 +61,16 @@ import {
   type Preferences,
 } from './lib/persistence';
 import type { RenderStats } from './renderer/performance';
+import type { ExplorerMomentHandoff } from './lib/skyCreatorDraft';
 import { currentLanguage, resolveLocale, setLanguage, useI18n, type LanguageSetting } from './i18n';
 import { objectName, placeLabel } from './i18n/names';
-import { memorialMessages } from './i18n/memorial';
 
 export interface AppProps {
   initialLocation?: LocationInfo;
   initialTime?: Date;
   weatherLoader?: typeof fetchWeatherForDate;
   diagnostics?: boolean;
-  onCreate?: () => void;
+  onCreate?: (moment?: ExplorerMomentHandoff) => void;
   onReturnToCreator?: () => void;
 }
 export default function App({
@@ -84,7 +84,6 @@ export default function App({
   useDesktopTooltips();
   const i18n = useI18n();
   const { m } = i18n;
-  const creatorText = memorialMessages(i18n.locale);
   const [launch] = useState(() => ({
     preferences: loadPreferences(),
     shared:
@@ -479,21 +478,29 @@ export default function App({
               {onReturnToCreator ? (
                 <button className="sky-create-link" type="button" onClick={onReturnToCreator}>
                   <Sparkles size={17} aria-hidden="true" />
-                  {creatorText.returnToArtwork}
+                  {m.controls.returnToArtwork}
                 </button>
               ) : (
                 <a
                   className="sky-create-link"
                   href="#create"
                   onClick={(event) => {
-                    if (onCreate) {
+                    if (
+                      onCreate &&
+                      !event.defaultPrevented &&
+                      event.button === 0 &&
+                      !event.metaKey &&
+                      !event.ctrlKey &&
+                      !event.shiftKey &&
+                      !event.altKey
+                    ) {
                       event.preventDefault();
-                      onCreate();
+                      onCreate({ location, instant: simTime });
                     }
                   }}
                 >
                   <Sparkles size={17} aria-hidden="true" />
-                  {creatorText.createEntry}
+                  {m.controls.createEntry}
                 </a>
               )}
             </div>
@@ -758,6 +765,7 @@ export default function App({
         includesCustomWeather={custom}
         onNotice={setNotice}
         capture={(options) => skyRef.current?.capture(options) ?? null}
+        onCreateStarMap={onCreate}
       />
     </div>
   );

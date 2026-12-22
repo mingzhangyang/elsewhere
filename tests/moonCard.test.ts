@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calculateSky } from '../src/domain/astronomy';
 import { defaultWeatherValues } from '../src/domain/weather';
-import { loadLanguage } from '../src/i18n';
+import { loadLanguage, loadNamespace } from '../src/i18n';
 import { PRESETS } from '../src/lib/locations';
 import type { MomentSnapshot } from '../src/lib/moment';
 import { moonCardText } from '../src/moment/moonCard';
@@ -36,17 +36,18 @@ const snapshot: MomentSnapshot = {
 
 describe('Moon keepsake text', () => {
   it.each(['en', 'zh-Hans'] as const)('uses local time and localized facts in %s', async (locale) => {
-    const i18n = await loadLanguage(locale);
+    const [i18n, moment] = await Promise.all([loadLanguage(locale), loadNamespace('moment', locale)]);
     const text = moonCardText(
       snapshot,
       { ...DEFAULT_MOON_SETTINGS, orientation: 'north-up' },
       i18n,
       'example.test',
+      moment,
     );
     expect(text.title).toBe(locale === 'en' ? 'New York' : '纽约');
     expect(text.when).toContain(i18n.m.f.date(instant, location.timezone));
     expect(text.when).not.toContain(i18n.m.f.date(instant, 'UTC'));
-    expect(text.phase).toBe(i18n.m.moment.moon({ phase: i18n.m.phases.full, illumination: 98, up: false }));
+    expect(text.phase).toBe(moment.postcard.moon({ phase: i18n.m.phases.full, illumination: 98, up: false }));
     expect(text.facts).toContain(i18n.m.f.number(384400));
     expect(text.facts).toContain(i18n.m.f.number(-12, 1) + '°');
     expect(text.credit).toContain('NASA LROC');
@@ -55,13 +56,13 @@ describe('Moon keepsake text', () => {
   });
 
   it('never prints a device location name, country or coordinates', async () => {
-    const i18n = await loadLanguage('en');
+    const [i18n, moment] = await Promise.all([loadLanguage('en'), loadNamespace('moment', 'en')]);
     const device: MomentSnapshot = {
       ...snapshot,
       location: { ...location, source: 'device', name: 'Private address', country: 'Private country' },
     };
-    const text = moonCardText(device, DEFAULT_MOON_SETTINGS, i18n, 'example.test');
-    expect(text.title).toBe(i18n.m.moment.devicePlace);
+    const text = moonCardText(device, DEFAULT_MOON_SETTINGS, i18n, 'example.test', moment);
+    expect(text.title).toBe(moment.postcard.devicePlace);
     expect(text.credit).toContain('Observer view');
     expect(Object.values(text).join(' ')).not.toMatch(/Private address|Private country|40\.7128|-74\.006/);
   });

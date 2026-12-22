@@ -1,8 +1,7 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { memorialMessages } from './i18n/memorial';
-import { useI18n } from './i18n';
+import { loadNamespace, useI18n } from './i18n';
 import type { MemorialTime } from './lib/memorialTime';
-import type { SkyCreatorDraft } from './lib/skyCreatorDraft';
+import type { ExplorerMomentHandoff, SkyCreatorDraft } from './lib/skyCreatorDraft';
 import type { AppProps } from './App';
 
 // Route props are optional; an absent handoff must not erase dev scenario fixtures.
@@ -17,7 +16,10 @@ export function mergeExplorerProps(scenario: AppProps, route: AppProps): AppProp
   };
 }
 
-const Creator = lazy(() => import('./components/SkyArtworkCreator'));
+const Creator = lazy(async () => {
+  const [module] = await Promise.all([import('./components/SkyArtworkCreator'), loadNamespace('creator')]);
+  return module;
+});
 
 // Neither App, Three.js, the renderer, the HYG catalog, nor weather enters #create's
 // static import graph. Preserve the dev scenarios for existing explorer browser tests.
@@ -34,6 +36,7 @@ const Explorer = lazy(async () => {
 
 type Route = 'create' | 'explore';
 type ExplorerHandoff = Pick<MemorialTime, 'location' | 'utc'>;
+type CreatorMomentSeed = ExplorerMomentHandoff & { readonly id: number };
 type ExplorerReturn = {
   url: string;
   handoff: ExplorerHandoff | null;
@@ -44,10 +47,11 @@ export function routeForHash(hash: string): Route {
 }
 
 export default function RouteShell({ diagnostics = false }: { diagnostics?: boolean }) {
-  const { locale } = useI18n();
-  const t = memorialMessages(locale);
+  const { m } = useI18n();
   const [route, setRoute] = useState<Route>(() => routeForHash(window.location.hash));
   const [handoff, setHandoff] = useState<ExplorerHandoff | null>(null);
+  const [creatorSeed, setCreatorSeed] = useState<CreatorMomentSeed | null>(null);
+  const creatorSeedId = useRef(0);
   const savedDraft = useRef<SkyCreatorDraft | null>(null);
   // Restoring the prior view must not serialize private creator details.
   const priorExplorer = useRef<ExplorerReturn | null>(null);
@@ -58,6 +62,7 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
 
   useEffect(() => {
     const navigate = () => {
+      setCreatorSeed(null);
       setRoute(routeForHash(window.location.hash));
       setExplorerVisit((value) => value + 1);
     };
@@ -69,18 +74,30 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
     };
   }, []);
 
-  const openCreator = useCallback(() => {
-    if (window.location.hash !== '#create') {
-      const isCreatorExplorer = window.history.state?.elsewhereCreatorExplorer === true;
-      const hasSharedLink = window.location.hash.startsWith('#sky=');
-      priorExplorer.current = {
-        url: window.location.pathname + window.location.search + window.location.hash,
-        handoff: isCreatorExplorer && !hasSharedLink ? handoff : null,
-      };
-      window.history.pushState({ elsewhereCreator: true }, '', '#create');
-    }
-    setRoute('create');
-  }, [handoff]);
+  const openCreator = useCallback(
+    (moment?: ExplorerMomentHandoff) => {
+      if (window.location.hash !== '#create') {
+        const isCreatorExplorer = window.history.state?.elsewhereCreatorExplorer === true;
+        const hasSharedLink = window.location.hash.startsWith('#sky=');
+        priorExplorer.current = {
+          url: window.location.pathname + window.location.search + window.location.hash,
+          handoff: isCreatorExplorer && !hasSharedLink ? handoff : null,
+        };
+        window.history.pushState({ elsewhereCreator: true }, '', '#create');
+      }
+      setCreatorSeed(
+        moment
+          ? {
+              location: { ...moment.location },
+              instant: new Date(moment.instant.getTime()),
+              id: ++creatorSeedId.current,
+            }
+          : null,
+      );
+      setRoute('create');
+    },
+    [handoff],
+  );
 
   const openExplorer = useCallback((event?: MemorialTime) => {
     const previous = event ? null : priorExplorer.current;
@@ -112,12 +129,18 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
     <Suspense
       fallback={
         <main className="creator-loading" role="status">
-          {t.loadingPage}
+          {m.document.loading}
         </main>
       }
     >
       {route === 'create' ? (
-        <Creator initialDraft={savedDraft.current} onDraftChange={saveDraft} onExplore={openExplorer} />
+        <Creator
+          key={creatorSeed ? `moment-${creatorSeed.id}` : 'draft'}
+          initialDraft={savedDraft.current}
+          initialMoment={creatorSeed}
+          onDraftChange={saveDraft}
+          onExplore={openExplorer}
+        />
       ) : (
         <Explorer
           key={activeHandoff ? `creator-${explorerVisit}` : `explorer-${explorerVisit}`}
@@ -125,7 +148,7 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
           initialTime={activeHandoff ? new Date(activeHandoff.utc) : undefined}
           diagnostics={diagnostics}
           onCreate={openCreator}
-          onReturnToCreator={savedDraft.current ? openCreator : undefined}
+          onReturnToCreator={savedDraft.current ? () => openCreator() : undefined}
         />
       )}
     </Suspense>

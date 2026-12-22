@@ -1,5 +1,17 @@
 import { assertDrawableSkyChartSnapshot, type SkyArtwork } from './skyArtwork';
 import {
+  ExportedPng,
+  ImageDeliveryError,
+  assertValidPngBlob,
+  awaitActiveSignal,
+  encodeCanvasPng,
+  releaseCanvas,
+  type ImageDeliveryErrorCode,
+  type PngCanvas,
+  type PngUrlLease,
+  type PngUrlPort,
+} from './imageDelivery';
+import {
   SKY_CHART_ARTWORK_SIZE,
   SkyChartLayoutError,
   canvasSkyChartTextMetrics,
@@ -10,37 +22,23 @@ import {
 } from '../moment/skyChart';
 
 /** SM3-B lives behind an on-demand import; no DOM, clock or resources at module evaluation. */
-export type SkyArtworkExportErrorCode =
-  | 'invalid-artwork'
-  | 'resources-unavailable'
-  | 'layout-failed'
-  | 'canvas-unavailable'
-  | 'png-encoding-failed'
-  | 'aborted'
-  | 'file-unsupported'
-  | 'download-unavailable'
-  | 'download-failed'
-  | 'share-unavailable'
-  | 'share-rejected';
+export type SkyArtworkExportErrorCode = ImageDeliveryErrorCode;
 
-export class SkyArtworkExportError extends Error {
-  constructor(
-    public readonly code: SkyArtworkExportErrorCode,
-    message: string,
-    public readonly retryable = false,
-    cause?: unknown,
-  ) {
-    super(message, { cause });
+export class SkyArtworkExportError extends ImageDeliveryError {
+  constructor(code: SkyArtworkExportErrorCode, message: string, retryable = false, cause?: unknown) {
+    super(code, message, retryable, cause);
     this.name = 'SkyArtworkExportError';
   }
 }
 
-export interface SkyArtworkCanvas {
-  width: number;
-  height: number;
-  getContext(kind: '2d'): CanvasRenderingContext2D | null;
-  toBlob(callback: BlobCallback, type?: string): void;
-}
+export const makeSkyArtworkError = (
+  code: SkyArtworkExportErrorCode,
+  message: string,
+  retryable = false,
+  cause?: unknown,
+) => new SkyArtworkExportError(code, message, retryable, cause);
+
+export type SkyArtworkCanvas = PngCanvas;
 
 export interface SkyArtworkExportOptions {
   readonly artwork: SkyArtwork;
@@ -66,30 +64,6 @@ function aborted(): SkyArtworkExportError {
 
 function ensureCurrent(signal?: AbortSignal): void {
   if (signal?.aborted) throw aborted();
-}
-
-/** Stop accepting results immediately even if Canvas toBlob cannot be interrupted. */
-function awaitActive<T>(task: Promise<T>, signal?: AbortSignal): Promise<T> {
-  ensureCurrent(signal);
-  if (!signal) return task;
-  return new Promise<T>((resolve, reject) => {
-    const cancel = () => {
-      signal.removeEventListener('abort', cancel);
-      reject(aborted());
-    };
-    signal.addEventListener('abort', cancel, { once: true });
-    task.then(
-      (value) => {
-        signal.removeEventListener('abort', cancel);
-        if (signal.aborted) reject(aborted());
-        else resolve(value);
-      },
-      (error: unknown) => {
-        signal.removeEventListener('abort', cancel);
-        reject(signal.aborted ? aborted() : error);
-      },
-    );
-  });
 }
 
 function assertArtwork(artwork: SkyArtwork): string {
@@ -126,56 +100,6 @@ function defaultCanvas(): SkyArtworkCanvas {
   return document.createElement('canvas');
 }
 
-function browserEncode(canvas: SkyArtworkCanvas): Promise<Blob> {
-  return new Promise<Blob>((resolve, reject) => {
-    try {
-      canvas.toBlob(
-        (blob) =>
-          blob
-            ? resolve(blob)
-            : reject(new SkyArtworkExportError('png-encoding-failed', 'Canvas returned no PNG.', true)),
-        'image/png',
-      );
-    } catch (error) {
-      reject(new SkyArtworkExportError('png-encoding-failed', 'Canvas PNG encoding threw.', true, error));
-    }
-  });
-}
-
-function bigEndian(bytes: Uint8Array, start: number): number {
-  return bytes[start] * 0x1000000 + bytes[start + 1] * 0x10000 + bytes[start + 2] * 0x100 + bytes[start + 3];
-}
-
-/** Inspect PNG signature, IHDR, dimensions and the final IEND, not merely Blob.type. */
-async function assertEncodedPng(blob: Blob, width: number, height: number): Promise<void> {
-  if (!(blob instanceof Blob) || blob.type !== 'image/png' || blob.size < 57) {
-    throw new SkyArtworkExportError('png-encoding-failed', 'Encoder returned an empty or non-PNG Blob.');
-  }
-  const header = new Uint8Array(await blob.slice(0, 33).arrayBuffer());
-  const end = new Uint8Array(await blob.slice(-12).arrayBuffer());
-  const signature = [137, 80, 78, 71, 13, 10, 26, 10];
-  if (
-    !signature.every((byte, index) => header[index] === byte) ||
-    bigEndian(header, 8) !== 13 ||
-    String.fromCharCode(...header.slice(12, 16)) !== 'IHDR' ||
-    bigEndian(header, 16) !== width ||
-    bigEndian(header, 20) !== height ||
-    ![1, 2, 4, 8, 16].includes(header[24]) ||
-    ![0, 2, 3, 4, 6].includes(header[25]) ||
-    header[26] !== 0 ||
-    header[27] !== 0 ||
-    (header[28] !== 0 && header[28] !== 1) ||
-    bigEndian(end, 0) !== 0 ||
-    String.fromCharCode(...end.slice(4, 8)) !== 'IEND' ||
-    ![174, 66, 96, 130].every((byte, index) => end[index + 8] === byte)
-  ) {
-    throw new SkyArtworkExportError(
-      'png-encoding-failed',
-      'Encoded PNG has an invalid header, dimensions, or ending.',
-    );
-  }
-}
-
 /** Catch cleared/transparent/flat Canvas output without constructing a second preview bitmap. */
 function assertPaintedCanvas(ctx: CanvasRenderingContext2D, width: number, height: number): void {
   try {
@@ -206,82 +130,24 @@ function assertPaintedCanvas(ctx: CanvasRenderingContext2D, width: number, heigh
   }
 }
 
-export interface SkyArtworkUrlLease {
-  readonly url: string;
-  release(): void;
-}
-
-export interface SkyArtworkUrlPort {
-  createObjectURL(blob: Blob): string;
-  revokeObjectURL(url: string): void;
-}
+export type SkyArtworkUrlLease = PngUrlLease;
+export type SkyArtworkUrlPort = PngUrlPort;
 
 /**
  * A result owns its Blob, optional File and preview URL leases. After release,
  * accessors reject and every outstanding preview lease is invalidated.
  * A browser-initiated download owns a separate, time-delayed URL (delivery module).
  */
-export class SkyArtworkPng {
-  private payload: Blob | null;
-  private cachedFile: File | null = null;
-  private readonly urlReleases = new Set<() => void>();
-
+export class SkyArtworkPng extends ExportedPng {
   constructor(
     blob: Blob,
-    public readonly filename: string,
-    public readonly width: number,
-    public readonly height: number,
-    public readonly requestId: string | number,
-    public readonly artworkVersion: 1 = 1,
+    filename: string,
+    width: number,
+    height: number,
+    requestId: string | number,
+    artworkVersion: 1 = 1,
   ) {
-    this.payload = blob;
-  }
-
-  get released(): boolean {
-    return this.payload === null;
-  }
-
-  get blob(): Blob {
-    if (!this.payload) throw aborted();
-    return this.payload;
-  }
-
-  get file(): File {
-    if (!this.payload) throw aborted();
-    if (!this.cachedFile) {
-      if (typeof File === 'undefined') {
-        throw new SkyArtworkExportError('file-unsupported', 'This browser cannot construct image Files.');
-      }
-      try {
-        this.cachedFile = new File([this.payload], this.filename, { type: 'image/png' });
-      } catch (error) {
-        throw new SkyArtworkExportError('file-unsupported', 'Cannot construct an image File.', false, error);
-      }
-    }
-    return this.cachedFile;
-  }
-
-  objectUrl(port?: SkyArtworkUrlPort): SkyArtworkUrlLease {
-    const adapter = port ?? (typeof URL === 'undefined' ? undefined : URL);
-    if (!adapter || typeof adapter.createObjectURL !== 'function') {
-      throw new SkyArtworkExportError('resources-unavailable', 'Blob URLs are unavailable.');
-    }
-    const url = adapter.createObjectURL(this.blob);
-    let active = true;
-    const release = () => {
-      if (!active) return;
-      active = false;
-      this.urlReleases.delete(release);
-      adapter.revokeObjectURL(url);
-    };
-    this.urlReleases.add(release);
-    return { url, release };
-  }
-
-  release(): void {
-    for (const release of [...this.urlReleases]) release();
-    this.payload = null;
-    this.cachedFile = null;
+    super(blob, filename, width, height, requestId, artworkVersion, makeSkyArtworkError);
   }
 }
 
@@ -341,25 +207,24 @@ async function attempt(
     ensureCurrent(options.signal);
     let blob: Blob;
     try {
-      blob = await awaitActive((options.encodePng ?? browserEncode)(canvas), options.signal);
+      const encode =
+        options.encodePng ?? ((target: SkyArtworkCanvas) => encodeCanvasPng(target, makeSkyArtworkError));
+      blob = await awaitActiveSignal(encode(canvas), options.signal, makeSkyArtworkError);
     } catch (error) {
       if (error instanceof SkyArtworkExportError) throw error;
       throw new SkyArtworkExportError('png-encoding-failed', 'Canvas PNG encoding failed.', true, error);
     }
     ensureCurrent(options.signal);
-    await awaitActive(assertEncodedPng(blob, width, height), options.signal);
+    await awaitActiveSignal(
+      assertValidPngBlob(blob, width, height, makeSkyArtworkError),
+      options.signal,
+      makeSkyArtworkError,
+    );
     ensureCurrent(options.signal);
     return blob;
   } finally {
     // Setting Canvas size to zero drops the backing store on success, failure and abort.
-    if (canvas) {
-      try {
-        canvas.width = 0;
-        canvas.height = 0;
-      } catch {
-        // The document and result own no Canvas after this stack unwinds.
-      }
-    }
+    releaseCanvas(canvas);
   }
 }
 
@@ -372,7 +237,11 @@ export async function exportSkyChartPng(options: SkyArtworkExportOptions): Promi
   const filename = assertArtwork(options.artwork);
   let fonts: SkyChartFonts;
   try {
-    fonts = await awaitActive((options.prepareFonts ?? prepareSkyChartFonts)(), options.signal);
+    fonts = await awaitActiveSignal(
+      (options.prepareFonts ?? prepareSkyChartFonts)(),
+      options.signal,
+      makeSkyArtworkError,
+    );
   } catch (error) {
     if (options.signal?.aborted) throw aborted();
     // An explicit fallback requires a brand-new layout measured in the fallback fonts.

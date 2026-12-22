@@ -37,13 +37,22 @@ const probes = vi.hoisted(() => ({
 
 vi.mock('../src/components/MemorialTimeForm', () => ({
   default: ({
+    initialInput,
+    autoResolve,
     onResolved,
     onInvalidated,
   }: {
+    initialInput?: { location: { name: string } | null; localDate: string; exactTime: string };
+    autoResolve?: boolean;
     onResolved: (time: MemorialTime) => void;
     onInvalidated: () => void;
   }) => (
     <div>
+      <output data-testid="form-seed">
+        {initialInput
+          ? `${initialInput.location?.name ?? 'none'}|${initialInput.localDate}|${initialInput.exactTime}|${autoResolve ? 'auto' : 'manual'}`
+          : 'empty'}
+      </output>
       <button type="button" onClick={() => onResolved(testEvent)}>
         Generate imaginary sky
       </button>
@@ -220,5 +229,35 @@ describe('SM3-C creator state and resource ownership', () => {
     view.unmount();
     expect(probes.dispose).toHaveBeenCalled();
     expect(probes.invalidate).toHaveBeenCalled();
+  });
+
+  it('seeds form fields and enables autoResolve when handed a city moment from the explorer', () => {
+    render(
+      <SkyArtworkCreator
+        initialDraft={null}
+        initialMoment={{
+          location: testEvent.location,
+          instant: new Date(testEvent.utc),
+        }}
+        onDraftChange={vi.fn()}
+        onExplore={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('form-seed')).toHaveTextContent('Fictional City|2026-06-21|21:15|auto');
+  });
+
+  it('omits device location and disables autoResolve when handed a device position', () => {
+    render(
+      <SkyArtworkCreator
+        initialDraft={null}
+        initialMoment={{
+          location: { ...testEvent.location, id: 'device-location', source: 'device' },
+          instant: new Date(testEvent.utc),
+        }}
+        onDraftChange={vi.fn()}
+        onExplore={vi.fn()}
+      />,
+    );
+    expect(screen.getByTestId('form-seed')).toHaveTextContent('none|2026-06-21|21:15|manual');
   });
 });

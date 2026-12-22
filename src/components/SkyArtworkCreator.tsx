@@ -1,15 +1,18 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import MemorialTimeForm, { type MemorialTimeFields } from './MemorialTimeForm';
-import { currentLanguage, setLanguage, useI18n } from '../i18n';
-import { memorialMessages } from '../i18n/memorial';
+import { currentLanguage, setLanguage, useI18n, useI18nNamespace, type CreatorMessages } from '../i18n';
 import type { MemorialTime } from '../lib/memorialTime';
 import type { SkyChartSnapshot } from '../domain/skyChartSnapshot';
 import type { SkyArtwork } from '../lib/skyArtwork';
 import type { SkyArtworkPng, SkyArtworkExportCoordinator } from '../lib/skyArtworkExport';
 import type { SkyArtworkShareCapability } from '../lib/skyArtworkDelivery';
 import type { SkyChartSnapshotStatus } from '../services/skyChartSnapshot';
-import type { SkyCreatorDraft } from '../lib/skyCreatorDraft';
-import { limitArtworkText } from '../lib/skyCreatorDraft';
+import {
+  createDraftFromExplorerMoment,
+  limitArtworkText,
+  type ExplorerMomentHandoff,
+  type SkyCreatorDraft,
+} from '../lib/skyCreatorDraft';
 import { loadPreferences, savePreferences } from '../lib/persistence';
 import './skyArtworkCreator.css';
 
@@ -28,18 +31,48 @@ type SnapshotCoordinator = ReturnType<
 
 const EMPTY: SkyCreatorDraft = { title: '', phrase: '', theme: 'midnight' };
 
-export default function SkyArtworkCreator({
-  initialDraft,
-  onDraftChange,
-  onExplore,
-}: {
+interface SkyArtworkCreatorProps {
   initialDraft: SkyCreatorDraft | null;
+  /** Optional explorer place/instant handed off when opening #create from the live sky. */
+  initialMoment?: ExplorerMomentHandoff | null;
   onDraftChange: (value: SkyCreatorDraft) => void;
   onExplore: (event?: MemorialTime) => void;
-}) {
-  const { locale } = useI18n();
-  const t = memorialMessages(locale);
-  const [draft, setDraft] = useState<SkyCreatorDraft>(() => initialDraft ?? EMPTY);
+}
+
+export default function SkyArtworkCreator(props: SkyArtworkCreatorProps) {
+  const { m } = useI18n();
+  const { messages: t, failed, retry } = useI18nNamespace('creator');
+  if (!t) {
+    return (
+      <main className="creator-loading" role="status">
+        <span>{failed ? m.notices['language-unavailable'] : m.document.loading}</span>
+        {failed && (
+          <button type="button" className="secondary-button" onClick={retry}>
+            {m.objects.tryAgain}
+          </button>
+        )}
+      </main>
+    );
+  }
+  return <SkyArtworkCreatorContent {...props} t={t} />;
+}
+
+function SkyArtworkCreatorContent({
+  initialDraft,
+  initialMoment,
+  onDraftChange,
+  onExplore,
+  t,
+}: SkyArtworkCreatorProps & { t: CreatorMessages }) {
+  const { locale, m } = useI18n();
+  const [initialState] = useState(() => {
+    const seeded = initialMoment ? createDraftFromExplorerMoment(initialMoment, initialDraft) : null;
+    return {
+      draft: seeded ?? initialDraft ?? EMPTY,
+      autoResolve: Boolean(seeded?.time?.location),
+    };
+  });
+  const [draft, setDraft] = useState<SkyCreatorDraft>(initialState.draft);
   const [stage, setStage] = useState<Stage>('editing');
   const [science, setScience] = useState<Science | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
@@ -50,6 +83,7 @@ export default function SkyArtworkCreator({
   const revision = useRef(0);
   // Moment calculation has a separate ticket from presentation/PNG revisions.
   const timeRevision = useRef(0);
+  const languageChoice = useRef(0);
   const snapshotLoading = useRef(false);
   const snapshotCoordinator = useRef<SnapshotCoordinator | null>(null);
   const exportCoordinator = useRef<SkyArtworkExportCoordinator | null>(null);
@@ -287,14 +321,19 @@ export default function SkyArtworkCreator({
 
   const toggleLanguage = () => {
     const next = locale === 'en' ? 'zh-Hans' : 'en';
+    const ticket = ++languageChoice.current;
     void setLanguage(next).then(
       () => {
-        if (currentLanguage().locale === next) {
+        if (ticket === languageChoice.current && currentLanguage().locale === next) {
           const preferences = loadPreferences().value;
-          savePreferences({ ...preferences, language: next });
+          if (!savePreferences({ ...preferences, language: next })) {
+            setNotice(m.notices['preferences-not-saved']);
+          }
         }
       },
-      () => setNotice(t.generationError),
+      () => {
+        if (ticket === languageChoice.current) setNotice(m.notices['language-unavailable']);
+      },
     );
   };
 
@@ -330,7 +369,8 @@ export default function SkyArtworkCreator({
         <div className="creator-grid">
           <div className="creator-event creator-card">
             <MemorialTimeForm
-              initialInput={initialDraft?.time}
+              initialInput={initialState.draft.time}
+              autoResolve={initialState.autoResolve}
               submitMode="create"
               onDraftChange={handleDraftChange}
               onInvalidated={() => revoke(true)}

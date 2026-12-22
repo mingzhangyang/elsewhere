@@ -136,8 +136,26 @@ export async function assertBuildBudgets(report, directory = 'dist') {
   }
   for (const name of report.entryStaticChunks) {
     const code = await readFile(join(directory, 'assets', name), 'utf8');
-    for (const sentence of ['Below the horizon', '天狼星'])
-      assert(!code.includes(sentence), 'Catalog text in ' + name);
+    for (const sentence of [
+      'Below the horizon',
+      '天狼星',
+      'The sky remembers',
+      '星光记得这一刻',
+      'Clear Sky mode',
+      '晴空模式',
+    ])
+      assert(!code.includes(sentence), 'Catalog or lazy feature text in ' + name);
+  }
+  for (const namespace of ['creator', 'moment']) {
+    for (const locale of ['en', 'zh-Hans']) {
+      const pattern = new RegExp(`^${namespace}\\.${locale}-[\\w-]{8}\\.js$`);
+      const chunk = report.assetNames.find((name) => pattern.test(name));
+      assert(chunk, `Missing lazy per-language chunk for ${namespace}.${locale}`);
+      assert(
+        !report.entryStaticChunks.includes(chunk),
+        `Lazy language chunk ${chunk} must not be in startup static graph`,
+      );
+    }
   }
   assert(report.moon, 'Moon map missing or not content-hashed');
   assert(report.moonRaw < BUILD_LIMITS.moonRaw, 'Moon asset exceeds 600 kB');

@@ -432,3 +432,33 @@ it('keeps the nocturne for twilight and night, and says why in daylight', async 
   expect(screen.getByText(/Nocturne is for twilight and night/)).toBeVisible();
   expect(postcardInputs.every((input) => input.painting !== 'nocturne')).toBe(true);
 });
+
+it('uses unified delivery for Save image and reports Web Share errors honestly', async () => {
+  const share = vi.fn().mockRejectedValueOnce(new DOMException('denied', 'NotAllowedError'));
+  vi.stubGlobal('navigator', {
+    ...navigator,
+    canShare: () => true,
+    share,
+  });
+  const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+  render(<MomentImage snapshot={snapshot} capture={capture} link="https://example.test/#sky" />);
+  await settle();
+  await release(0);
+
+  // Clicking Save allocates an independent download Blob URL and reports downloadRequested.
+  fireEvent.click(screen.getByRole('link', { name: 'Save image' }));
+  expect(created).toEqual(['blob:test-1', 'blob:test-2']);
+  expect(clickSpy).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/PNG download requested/)).toBeVisible();
+
+  // Clicking Send calls navigator.share with the prepared File and link, and surfaces denial.
+  await act(async () => {
+    fireEvent.click(screen.getByRole('button', { name: 'Send image' }));
+  });
+  expect(share).toHaveBeenCalledWith({
+    files: [expect.objectContaining({ name: 'elsewhere-sky-2026-01-09.png' })],
+    text: 'https://example.test/#sky',
+  });
+  expect(screen.getByText(/Image sharing was not available/)).toBeVisible();
+  clickSpy.mockRestore();
+});
