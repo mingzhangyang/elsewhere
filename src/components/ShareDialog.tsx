@@ -1,5 +1,5 @@
 import { forwardRef, lazy, Suspense, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Check, Share2, X } from 'lucide-react';
+import { Check, Share2, Sparkles, X } from 'lucide-react';
 import type { AppNotice } from '../types';
 import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture, SkyCaptureOptions } from '../renderer/createSkyRenderer';
@@ -38,10 +38,12 @@ interface Props {
   includesCustomWeather: boolean;
   onNotice: (notice: AppNotice) => void;
   capture: (options: SkyCaptureOptions) => SkyCapture | null;
+  /** Opens #create prefilled with the explorer's current place and instant. */
+  onCreateStarMap?: () => void;
 }
 
 const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
-  { includesCustomWeather, onNotice, capture },
+  { includesCustomWeather, onNotice, capture, onCreateStarMap },
   ref,
 ) {
   const i18n = useI18n();
@@ -192,6 +194,22 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
                 </div>
               )}
               <div ref={setControlsTarget} className="share-image-controls" />
+              {onCreateStarMap && (
+                <div className="share-creator-handoff">
+                  <p className="muted">{moment.share.starMapNote}</p>
+                  <button
+                    type="button"
+                    className="secondary-button full"
+                    onClick={() => {
+                      dialog.current?.close();
+                      onCreateStarMap();
+                    }}
+                  >
+                    <Sparkles size={16} aria-hidden="true" />
+                    {moment.share.starMapAction}
+                  </button>
+                </div>
+              )}
             </section>
             <section className="share-image-panel">
               <Suspense

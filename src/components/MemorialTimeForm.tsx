@@ -73,6 +73,8 @@ interface MemorialTimeFormProps {
   initialDraft?: MemorialTimeDraft;
   /** Preserve even incomplete form values when returning from the explorer. */
   initialInput?: MemorialTimeFields;
+  /** Automatically resolve a prefilled city/time handed off from the live explorer. */
+  autoResolve?: boolean;
   onDraftChange?: (fields: MemorialTimeFields) => void;
   onResolved: (value: MemorialTime) => void;
   onInvalidated?: () => void;
@@ -100,6 +102,7 @@ export default function MemorialTimeForm(props: MemorialTimeFormProps) {
 function MemorialTimeFormContent({
   initialDraft,
   initialInput,
+  autoResolve = false,
   onDraftChange,
   onResolved,
   onInvalidated,
@@ -113,7 +116,13 @@ function MemorialTimeFormContent({
   const generation = useRef(0);
   const previousInitialDraft = useRef(initialDraft);
   const initialInputOnce = useRef(initialInput);
+  const autoResolveOnce = useRef(autoResolve);
+  const onResolvedRef = useRef(onResolved);
   const onInvalidatedRef = useRef(onInvalidated);
+
+  useEffect(() => {
+    onResolvedRef.current = onResolved;
+  }, [onResolved]);
 
   useEffect(() => {
     onInvalidatedRef.current = onInvalidated;
@@ -144,7 +153,7 @@ function MemorialTimeFormContent({
     }
     const ticket = ++generation.current;
     void restoreMemorialDraft(draft)
-      .then((restoration) => {
+      .then(async (restoration) => {
         if (ticket !== generation.current) return;
         if (restoration.status === 'error') {
           if (initialDraft) setFields(initialFields());
@@ -154,11 +163,19 @@ function MemorialTimeFormContent({
         }
         if (initialDraft) setFields(initialFields(restoration.draft));
         else setFields((previous) => ({ ...previous, choiceUtc: restoration.draft.choiceUtc }));
-        setFeedback(
-          restoration.status === 'needs-confirmation'
-            ? { type: 'restore-error', code: restoration.code }
-            : null,
-        );
+        if (restoration.status === 'needs-confirmation') {
+          setFeedback({ type: 'restore-error', code: restoration.code });
+          return;
+        }
+        setFeedback(null);
+        if (autoResolveOnce.current) {
+          setFeedback({ type: 'loading' });
+          const resolved = await resolveMemorialTime(restoration.draft);
+          if (ticket !== generation.current) return;
+          autoResolveOnce.current = false;
+          setFeedback({ type: 'result', result: resolved });
+          if (resolved.status === 'resolved') onResolvedRef.current(resolved.value);
+        }
       })
       .catch(() => {
         if (ticket === generation.current) setFeedback({ type: 'unexpected' });

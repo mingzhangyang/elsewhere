@@ -61,6 +61,7 @@ import {
   type Preferences,
 } from './lib/persistence';
 import type { RenderStats } from './renderer/performance';
+import type { ExplorerMomentHandoff } from './lib/skyCreatorDraft';
 import { currentLanguage, resolveLocale, setLanguage, useI18n, type LanguageSetting } from './i18n';
 import { objectName, placeLabel } from './i18n/names';
 
@@ -69,7 +70,7 @@ export interface AppProps {
   initialTime?: Date;
   weatherLoader?: typeof fetchWeatherForDate;
   diagnostics?: boolean;
-  onCreate?: () => void;
+  onCreate?: (moment?: ExplorerMomentHandoff) => void;
   onReturnToCreator?: () => void;
 }
 export default function App({
@@ -486,7 +487,7 @@ export default function App({
                   onClick={(event) => {
                     if (onCreate) {
                       event.preventDefault();
-                      onCreate();
+                      onCreate({ location, instant: simTime });
                     }
                   }}
                 >
@@ -756,6 +757,7 @@ export default function App({
         includesCustomWeather={custom}
         onNotice={setNotice}
         capture={(options) => skyRef.current?.capture(options) ?? null}
+        onCreateStarMap={onCreate ? () => onCreate({ location, instant: simTime }) : undefined}
       />
     </div>
   );

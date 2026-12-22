@@ -116,3 +116,24 @@ it('keeps the fixed-size preview slot when the lazy image module fails', () => {
   expect(slot).toHaveAttribute('aria-busy', 'false');
   expect(slot?.querySelector('.moment-preview-transition')).toHaveAttribute('role', 'status');
 });
+
+it('offers a handoff button to customize the current sky moment as a star map', () => {
+  const onCreateStarMap = vi.fn();
+  const ref = createRef<ShareDialogHandle>();
+  render(
+    <ShareDialog
+      ref={ref}
+      includesCustomWeather={false}
+      onNotice={() => {}}
+      capture={() => null}
+      onCreateStarMap={onCreateStarMap}
+    />,
+  );
+  act(() => ref.current!.open(request));
+  const dialog = screen.getByRole('dialog', { name: 'Share this sky' });
+  const linkPanel = dialog.querySelector('.share-link-panel');
+  const button = screen.getByRole('button', { name: 'Make a star map of this moment' });
+  expect(linkPanel).toContainElement(button);
+  fireEvent.click(button);
+  expect(onCreateStarMap).toHaveBeenCalledTimes(1);
+});

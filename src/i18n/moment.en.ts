@@ -24,6 +24,8 @@ const en = {
     field: 'Sky link',
     copied: 'Copied',
     copy: 'Copy link',
+    starMapNote: 'Want a custom circular star map with a title and note for this moment?',
+    starMapAction: 'Make a star map of this moment',
   },
   postcard: {
     section: 'Keepsake image',

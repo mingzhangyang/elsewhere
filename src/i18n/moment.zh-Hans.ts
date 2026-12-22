@@ -20,6 +20,8 @@ const zh: MomentMessages = {
     field: '星空链接',
     copied: '已复制',
     copy: '复制链接',
+    starMapNote: '想为这一刻制作带标题和纪念短句的圆形星图？',
+    starMapAction: '用此刻制作纪念星图',
   },
   postcard: {
     section: '纪念图片',

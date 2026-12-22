@@ -398,4 +398,35 @@ describe('memorial input restoration (SM1-C)', () => {
     await act(async () => {});
     expect(onResolved).not.toHaveBeenCalled();
   });
+
+  it('auto-resolves an explorer-seeded DST moment once and honors edits', async () => {
+    const onResolved = vi.fn<(value: MemorialTime) => void>();
+    const onInvalidated = vi.fn();
+    render(
+      <MemorialTimeForm
+        initialInput={{
+          location: city('new-york'),
+          localDate: '2026-11-01',
+          kind: 'exact',
+          exactTime: '01:30',
+          reference: { localTime: '22:00', source: 'default' },
+          choiceUtc: '2026-11-01T06:30:00.000Z',
+        }}
+        autoResolve
+        onResolved={onResolved}
+        onInvalidated={onInvalidated}
+      />,
+    );
+    await waitFor(() => expect(onResolved).toHaveBeenCalledTimes(1));
+    expect(onResolved.mock.lastCall?.[0]).toMatchObject({
+      kind: 'exact',
+      utc: '2026-11-01T06:30:00.000Z',
+      offset: '-05:00',
+      disambiguation: 'later',
+    });
+    // Editing the date afterward invalidates the resolved moment instead of re-auto-resolving.
+    fireEvent.change(screen.getByLabelText('Gregorian date'), { target: { value: '2026-11-02' } });
+    expect(onInvalidated).toHaveBeenCalled();
+    expect(onResolved).toHaveBeenCalledTimes(1);
+  });
 });

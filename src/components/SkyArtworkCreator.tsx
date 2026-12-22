@@ -7,8 +7,12 @@ import type { SkyArtwork } from '../lib/skyArtwork';
 import type { SkyArtworkPng, SkyArtworkExportCoordinator } from '../lib/skyArtworkExport';
 import type { SkyArtworkShareCapability } from '../lib/skyArtworkDelivery';
 import type { SkyChartSnapshotStatus } from '../services/skyChartSnapshot';
-import type { SkyCreatorDraft } from '../lib/skyCreatorDraft';
-import { limitArtworkText } from '../lib/skyCreatorDraft';
+import {
+  createDraftFromExplorerMoment,
+  limitArtworkText,
+  type ExplorerMomentHandoff,
+  type SkyCreatorDraft,
+} from '../lib/skyCreatorDraft';
 import { loadPreferences, savePreferences } from '../lib/persistence';
 import './skyArtworkCreator.css';
 
@@ -29,6 +33,8 @@ const EMPTY: SkyCreatorDraft = { title: '', phrase: '', theme: 'midnight' };
 
 interface SkyArtworkCreatorProps {
   initialDraft: SkyCreatorDraft | null;
+  /** Optional explorer place/instant handed off when opening #create from the live sky. */
+  initialMoment?: ExplorerMomentHandoff | null;
   onDraftChange: (value: SkyCreatorDraft) => void;
   onExplore: (event?: MemorialTime) => void;
 }
@@ -53,12 +59,20 @@ export default function SkyArtworkCreator(props: SkyArtworkCreatorProps) {
 
 function SkyArtworkCreatorContent({
   initialDraft,
+  initialMoment,
   onDraftChange,
   onExplore,
   t,
 }: SkyArtworkCreatorProps & { t: CreatorMessages }) {
   const { locale, m } = useI18n();
-  const [draft, setDraft] = useState<SkyCreatorDraft>(() => initialDraft ?? EMPTY);
+  const [initialState] = useState(() => {
+    const seeded = initialMoment ? createDraftFromExplorerMoment(initialMoment, initialDraft) : null;
+    return {
+      draft: seeded ?? initialDraft ?? EMPTY,
+      autoResolve: Boolean(seeded?.time?.location),
+    };
+  });
+  const [draft, setDraft] = useState<SkyCreatorDraft>(initialState.draft);
   const [stage, setStage] = useState<Stage>('editing');
   const [science, setScience] = useState<Science | null>(null);
   const [ready, setReady] = useState<Ready | null>(null);
@@ -355,7 +369,8 @@ function SkyArtworkCreatorContent({
         <div className="creator-grid">
           <div className="creator-event creator-card">
             <MemorialTimeForm
-              initialInput={initialDraft?.time}
+              initialInput={initialState.draft.time}
+              autoResolve={initialState.autoResolve}
               submitMode="create"
               onDraftChange={handleDraftChange}
               onInvalidated={() => revoke(true)}
