@@ -2,6 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import axe from 'axe-core';
 import { expect, it, vi } from 'vitest';
 import App from '../src/App';
+import SkyArtworkCreator from '../src/components/SkyArtworkCreator';
 import { scenarioProps } from '../src/dev/scenarios';
 
 vi.mock('../src/components/SkyScene', async () => ({
@@ -50,4 +51,12 @@ it('names the time inputs by their visible labels', () => {
   expect(screen.getByLabelText('Date')).toHaveAttribute('type', 'date');
   expect(screen.getByLabelText('Local time')).toHaveAttribute('type', 'time');
   expect(screen.queryByLabelText('DATE')).toBeNull();
+});
+it('has no detected structural accessibility violations in the #create flow', async () => {
+  render(<SkyArtworkCreator initialDraft={null} onDraftChange={vi.fn()} onExplore={vi.fn()} />);
+  await audit();
+  expect(screen.getByRole('region', { name: 'Your keepsake' })).toBeInTheDocument();
+  expect(screen.getByRole('region', { name: 'Save and explore' })).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Choose a city' }));
+  await audit();
 });

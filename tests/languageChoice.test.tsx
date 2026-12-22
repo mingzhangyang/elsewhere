@@ -9,14 +9,19 @@ import { loadPreferences } from '../src/lib/persistence';
  * Language downloads finishing in any order. Each switch is requested from the store at once (so it
  * takes its turn there, as in the app), but the app only hears it finished when the test opens its gate.
  */
-const gates = new Map<Locale, () => void>();
+const gates = new Map<Locale, { release: () => void; done: Promise<unknown> }>();
 vi.mock('../src/i18n', async (original) => {
   const actual = await original<typeof import('../src/i18n')>();
   return {
     ...actual,
     setLanguage: (locale: Locale) => {
       const loaded = actual.setLanguage(locale);
-      return new Promise<void>((resolve) => gates.set(locale, resolve)).then(() => loaded);
+      let release!: () => void;
+      const done = new Promise<void>((resolve) => {
+        release = resolve;
+      }).then(() => loaded);
+      gates.set(locale, { release, done });
+      return done;
     },
   };
 });
@@ -29,7 +34,12 @@ afterEach(async () => {
   gates.clear();
 });
 
-const open = (locale: Locale) => act(async () => gates.get(locale)!());
+const open = (locale: Locale) =>
+  act(async () => {
+    const gate = gates.get(locale)!;
+    gate.release();
+    await gate.done;
+  });
 const language = () => screen.getByRole('combobox', { name: /Interface language|界面语言/ });
 
 it('keeps settings changed while a language loads', async () => {

@@ -318,133 +318,135 @@ export default function SkyArtworkCreator({
             onClick={toggleLanguage}
             aria-label={t.languageSwitchLabel}
           >
-            {t.languageToggle}
+            <span lang={locale === 'en' ? 'zh-Hans' : 'en'}>{t.languageToggle}</span>
           </button>
           <button type="button" className="creator-quiet" onClick={() => onExplore()}>
             {t.backToSky}
           </button>
         </div>
       </header>
-      <div className="creator-hero">
-        <p className="eyebrow">Elsewhere · Sky moments</p>
-        <h1>{t.creatorHeading}</h1>
-        <p>{t.creatorIntro}</p>
-      </div>
-      <main className="creator-grid">
-        <div className="creator-event creator-card">
-          <MemorialTimeForm
-            initialInput={initialDraft?.time}
-            submitMode="create"
-            onDraftChange={handleDraftChange}
-            onInvalidated={() => revoke(true)}
-            onResolved={(event) => {
-              void generate(event);
-            }}
-          />
+      <main>
+        <div className="creator-hero">
+          <p className="eyebrow">{t.creatorEyebrow}</p>
+          <h1>{t.creatorHeading}</h1>
+          <p>{t.creatorIntro}</p>
         </div>
-        <section className="creator-preview creator-card" aria-labelledby="creator-preview-title">
-          <h2 id="creator-preview-title">{t.previewHeading}</h2>
-          <div className="creator-art-frame" data-creator-status={stage}>
-            <canvas
-              ref={canvas}
-              width={1200}
-              height={1500}
-              role="img"
-              aria-label={t.previewHeading}
-              className="creator-art-canvas"
-              style={{ visibility: showPreview ? 'visible' : 'hidden' }}
-              data-testid="sky-chart-preview"
-            />
-            {!showPreview && <p className="creator-art-placeholder">{t.previewEmpty}</p>}
-          </div>
-          <p role="status" aria-live="polite" className="creator-status">
-            {statusText}
-          </p>
-          {stage === 'error' && (
-            <button
-              type="button"
-              className="secondary-button creator-retry"
-              onClick={() => {
-                if (lastResolved.current) void generate(lastResolved.current);
+        <div className="creator-grid">
+          <div className="creator-event creator-card">
+            <MemorialTimeForm
+              initialInput={initialDraft?.time}
+              submitMode="create"
+              onDraftChange={handleDraftChange}
+              onInvalidated={() => revoke(true)}
+              onResolved={(event) => {
+                void generate(event);
               }}
-            >
-              {t.retry}
-            </button>
-          )}
-        </section>
-        <section className="creator-customization creator-card" aria-labelledby="creator-edit-title">
-          <h2 id="creator-edit-title">{t.editingHeading}</h2>
-          <label className="creator-field">
-            <span>{t.titleLabel}</span>
-            <input
-              type="text"
-              value={draft.title}
-              onChange={(event) => updateText('title', event.target.value)}
             />
-          </label>
-          <label className="creator-field">
-            <span>{t.phraseLabel}</span>
-            <textarea
-              rows={3}
-              value={draft.phrase}
-              onChange={(event) => updateText('phrase', event.target.value)}
-            />
-          </label>
-          <fieldset className="creator-themes">
-            <legend>{t.themeLabel}</legend>
-            <label className="creator-theme-option">
-              <input
-                type="radio"
-                name="sky-artwork-theme"
-                checked={draft.theme === 'midnight'}
-                onChange={() => changeTheme('midnight')}
+          </div>
+          <section className="creator-preview creator-card" aria-labelledby="creator-preview-title">
+            <h2 id="creator-preview-title">{t.previewHeading}</h2>
+            <div className="creator-art-frame" data-creator-status={stage}>
+              <canvas
+                ref={canvas}
+                width={1200}
+                height={1500}
+                role="img"
+                aria-label={t.previewHeading}
+                className="creator-art-canvas"
+                style={{ visibility: showPreview ? 'visible' : 'hidden' }}
+                data-testid="sky-chart-preview"
               />
-              <span className="creator-theme-swatch midnight" />
-              {t.midnight}
-            </label>
-            <label className="creator-theme-option">
-              <input
-                type="radio"
-                name="sky-artwork-theme"
-                checked={draft.theme === 'paper'}
-                onChange={() => changeTheme('paper')}
-              />
-              <span className="creator-theme-swatch paper" />
-              {t.paper}
-            </label>
-          </fieldset>
-        </section>
-        <section className="creator-actions creator-card" aria-label={t.previewHeading}>
-          <div className="creator-action-buttons">
-            <button type="button" className="primary-button" onClick={download} disabled={!currentReady}>
-              {t.downloadPng}
-            </button>
-            {currentReady?.share === 'files' && (
-              <button type="button" className="secondary-button" onClick={share}>
-                {t.shareImage}
+              {!showPreview && <p className="creator-art-placeholder">{t.previewEmpty}</p>}
+            </div>
+            <p role="status" aria-live="polite" className="creator-status">
+              {statusText}
+            </p>
+            {stage === 'error' && (
+              <button
+                type="button"
+                className="secondary-button creator-retry"
+                onClick={() => {
+                  if (lastResolved.current) void generate(lastResolved.current);
+                }}
+              >
+                {t.retry}
               </button>
             )}
-            <button
-              type="button"
-              className="secondary-button"
-              onClick={() => {
-                if (currentReady && science) onExplore(science.event);
-              }}
-              disabled={!currentReady}
-            >
-              {t.exploreThisSky}
-            </button>
-          </div>
-          {notice && (
-            <p role="status" aria-live="polite" className="creator-status">
-              {notice}
+          </section>
+          <section className="creator-customization creator-card" aria-labelledby="creator-edit-title">
+            <h2 id="creator-edit-title">{t.editingHeading}</h2>
+            <label className="creator-field">
+              <span>{t.titleLabel}</span>
+              <input
+                type="text"
+                value={draft.title}
+                onChange={(event) => updateText('title', event.target.value)}
+              />
+            </label>
+            <label className="creator-field">
+              <span>{t.phraseLabel}</span>
+              <textarea
+                rows={3}
+                value={draft.phrase}
+                onChange={(event) => updateText('phrase', event.target.value)}
+              />
+            </label>
+            <fieldset className="creator-themes">
+              <legend>{t.themeLabel}</legend>
+              <label className="creator-theme-option">
+                <input
+                  type="radio"
+                  name="sky-artwork-theme"
+                  checked={draft.theme === 'midnight'}
+                  onChange={() => changeTheme('midnight')}
+                />
+                <span className="creator-theme-swatch midnight" />
+                {t.midnight}
+              </label>
+              <label className="creator-theme-option">
+                <input
+                  type="radio"
+                  name="sky-artwork-theme"
+                  checked={draft.theme === 'paper'}
+                  onChange={() => changeTheme('paper')}
+                />
+                <span className="creator-theme-swatch paper" />
+                {t.paper}
+              </label>
+            </fieldset>
+          </section>
+          <section className="creator-actions creator-card" aria-label={t.actionsHeading}>
+            <div className="creator-action-buttons">
+              <button type="button" className="primary-button" onClick={download} disabled={!currentReady}>
+                {t.downloadPng}
+              </button>
+              {currentReady?.share === 'files' && (
+                <button type="button" className="secondary-button" onClick={share}>
+                  {t.shareImage}
+                </button>
+              )}
+              <button
+                type="button"
+                className="secondary-button"
+                onClick={() => {
+                  if (currentReady && science) onExplore(science.event);
+                }}
+                disabled={!currentReady}
+              >
+                {t.exploreThisSky}
+              </button>
+            </div>
+            {notice && (
+              <p role="status" aria-live="polite" className="creator-status">
+                {notice}
+              </p>
+            )}
+            <p className="creator-disclaimer">
+              {science?.event.kind === 'reference' && <span>{t.referenceNotice} </span>}
+              {t.scienceNotice}
             </p>
-          )}
-          <p className="creator-disclaimer">
-            {science?.event.kind === 'reference' && <span>{t.referenceNotice} </span>}
-            {t.scienceNotice}
-          </p>
-        </section>
+          </section>
+        </div>
       </main>
     </div>
   );

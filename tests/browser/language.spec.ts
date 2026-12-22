@@ -97,12 +97,22 @@ test.describe('in Chinese', () => {
       await expect(page.getByRole('img', { name: SKY })).toBeVisible();
       expect(await runAxe(page, { runOnly: ['color-contrast'] })).toEqual([]);
     });
+
+  test('no English remains on #create', async ({ page }) => {
+    await page.goto('/#create');
+    await expect(page.locator('html')).toHaveAttribute('lang', 'zh-Hans');
+    await expect(page.getByRole('heading', { name: '星光记得这一刻' })).toBeVisible();
+    expect(await leftoverEnglish(page), 'create-initial').toEqual([]);
+    await page.getByRole('button', { name: '选择城市' }).click();
+    await page.getByRole('option', { name: /纽约/ }).click();
+    expect(await leftoverEnglish(page), 'create-city-selected').toEqual([]);
+  });
 });
 
 // The full WCAG A/AA rule set in each language, with the Objects panel open over the sky.
-for (const { locale, sky, objects } of [
-  { locale: 'en-US', sky: /^Sky view\./, objects: 'Objects' },
-  { locale: 'zh-CN', sky: SKY, objects: '天体' },
+for (const { locale, sky, objects, creatorHeading } of [
+  { locale: 'en-US', sky: /^Sky view\./, objects: 'Objects', creatorHeading: 'The sky remembers' },
+  { locale: 'zh-CN', sky: SKY, objects: '天体', creatorHeading: '星光记得这一刻' },
 ])
   test.describe(`axe in ${locale}`, () => {
     test.use({ locale });
@@ -110,6 +120,12 @@ for (const { locale, sky, objects } of [
       await page.goto('/?scenario=night');
       await expect(page.getByRole('img', { name: sky })).toBeVisible();
       await page.getByRole('button', { name: objects, exact: true }).click();
+      expect(await runAxe(page, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).toEqual([]);
+    });
+
+    test('no WCAG A or AA violations on #create', async ({ page }) => {
+      await page.goto('/#create');
+      await expect(page.getByRole('heading', { name: creatorHeading })).toBeVisible();
       expect(await runAxe(page, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).toEqual([]);
     });
   });

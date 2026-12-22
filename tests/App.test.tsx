@@ -212,3 +212,38 @@ it('applies shared-link layers to the visit without saving them as the recipient
     window.location.hash = '';
   }
 });
+
+it('explains focused and inspected star visibility using shared-link layers', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
+  const { calculateSky } = await import('../src/domain/astronomy');
+  const instant = '2026-11-13T04:00:00.000Z';
+  const sky = calculateSky(PRESETS[0], new Date(instant));
+  const star = sky.stars.find((entry) => entry.altitude > 20 && entry.magnitude < 1.5)!;
+  window.location.hash = new URL(
+    explorationUrl({
+      version: 1,
+      location: PRESETS[0],
+      instant,
+      camera: { heading: star.azimuth, altitude: star.altitude, fov: 60 },
+      layers: { stars: false, lines: false, labels: false },
+      custom: null,
+      focus: star.id,
+    }),
+  ).hash;
+  try {
+    expect(loadPreferences().value.layers.stars).toBe(true);
+    render(<App />);
+    const summary = screen.getByRole('region', { name: 'Selected object' });
+    expect(summary).toHaveTextContent('Stars are switched off');
+    expect(screen.getByRole('button', { name: 'Enable stars' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Objects' }));
+    expect(screen.getAllByText('Stars are switched off').length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Find an object' }), {
+      target: { value: star.name || star.id },
+    });
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(star.name || star.id) }));
+    expect(screen.getByText('Stars are switched off')).toBeInTheDocument();
+  } finally {
+    window.location.hash = '';
+  }
+});

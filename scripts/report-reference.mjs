@@ -1,12 +1,17 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'vite';
 
-const server = await createServer({ server: { middlewareMode: true } });
+const server = await createServer({
+  server: { middlewareMode: true },
+  appType: 'custom',
+  optimizeDeps: { noDiscovery: true },
+});
 try {
   await (await server.ssrLoadModule('/src/domain/temporal.ts')).ensureTemporal();
+  const { decodeStarColumns } = await server.ssrLoadModule('/src/domain/starCatalogEncoding.ts');
   await (
     await server.ssrLoadModule('/src/domain/stars.ts')
-  ).loadStarCatalog(async () => JSON.parse(await readFile('src/data/stars.json', 'utf8')));
+  ).loadStarCatalog(async () => decodeStarColumns(JSON.parse(await readFile('src/data/stars.json', 'utf8'))));
   const { calculateSky, calculateDailyEvents } = await server.ssrLoadModule('/src/domain/astronomy.ts');
   const { civilDayStart, wallTimeCandidates } = await server.ssrLoadModule('/src/domain/time.ts');
   const references = JSON.parse(

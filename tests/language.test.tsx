@@ -3,6 +3,7 @@ import axe from 'axe-core';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../src/App';
 import ObjectPanel from '../src/components/ObjectPanel';
+import SkyArtworkCreator from '../src/components/SkyArtworkCreator';
 import { scenarioProps } from '../src/dev/scenarios';
 import { setLanguage } from '../src/i18n';
 import { calculateSky } from '../src/domain/astronomy';
@@ -112,6 +113,18 @@ describe('the Chinese interface', () => {
     );
     expect(screen.getByRole('heading', { name: 'Zubenelhakrabi' })).toHaveAttribute('lang', 'en');
     expect(residualEnglish()).toEqual([]);
+  });
+
+  it('renders #create in Chinese without leftover English or structural accessibility violations', async () => {
+    render(<SkyArtworkCreator initialDraft={null} onDraftChange={vi.fn()} onExplore={vi.fn()} />);
+    expect(screen.getByText('Elsewhere · 星空纪念')).toBeInTheDocument();
+    const toggle = screen.getByRole('button', { name: '切换为英文' });
+    expect(toggle.querySelector('[lang="en"]')).toHaveTextContent('English');
+    await check();
+    fireEvent.click(screen.getByRole('button', { name: '选择城市' }));
+    fireEvent.click(screen.getByRole('option', { name: /纽约/ }));
+    expect(screen.getByText(/^时区：/)).toBeInTheDocument();
+    await check();
   });
 });
 
