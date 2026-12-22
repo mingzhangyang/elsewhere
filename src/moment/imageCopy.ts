@@ -22,7 +22,7 @@ export const momentImageCopy = {
     autoFraming: '智能构图',
     currentFraming: '当前视角',
     clearSkyImage: '图片使用晴朗天空（默认；不改变实时天空或分享链接）',
-    clearSkyBadge: 'Clear Sky 模式 · 已移除云层',
+    clearSkyBadge: '晴空模式 · 已移除云层',
     nocturne: '夜色',
     nocturneDaylight: '夜色只适用于黄昏和夜晚：请选择日落之后的时间。',
     nocturneMethod: '小镇、树木和路灯为示意。',

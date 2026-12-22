@@ -10,6 +10,8 @@ export const ALLOWED_LATIN = [
   'elsewhere',
   'Elsewhere',
   'HYG',
+  'NASA',
+  'LROC',
   // Units, time standards and catalog notation.
   'km/h',
   'mm/h',
@@ -19,6 +21,7 @@ export const ALLOWED_LATIN = [
   'GMT',
   'J2000',
   'HTTP',
+  'PNG',
   // The key as printed on keyboards.
   'Home',
 ];

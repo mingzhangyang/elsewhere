@@ -86,7 +86,7 @@ export default function MemorialTimeForm({
   onInvalidated?: () => void;
   submitMode?: 'check' | 'create';
 }) {
-  const { locale } = useI18n();
+  const { locale, m } = useI18n();
   const t = memorialMessages(locale);
   const radioName = useId();
   const [fields, setFields] = useState<MemorialTimeFields>(() => initialInput ?? initialFields(initialDraft));
@@ -223,7 +223,11 @@ export default function MemorialTimeForm({
             allowDeviceLocation={false}
           />
           <p className="memorial-zone">
-            {fields.location ? t.zone({ timeZone: fields.location.timezone }) : t.chooseCityHint}
+            {fields.location
+              ? t.zone({
+                  timeZone: locale === 'en' ? fields.location.timezone : m.f.zone(fields.location.timezone),
+                })
+              : t.chooseCityHint}
           </p>
         </div>
         <label className="memorial-field">

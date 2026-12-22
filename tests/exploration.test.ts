@@ -48,6 +48,18 @@ it('distinguishes a disabled star layer from daylight visibility', () => {
     objectVisibility(star, sky, clear, { ...preferences, layers: { ...preferences.layers, stars: false } })
       .reason,
   ).toBe('layer');
+  expect(
+    objectVisibility(star, sky, clear, preferences, { ...preferences.layers, stars: false }).reason,
+  ).toBe('layer');
+  expect(
+    objectVisibility(
+      star,
+      sky,
+      clear,
+      { ...preferences, layers: { ...preferences.layers, stars: false } },
+      { ...preferences.layers, stars: true },
+    ).reason,
+  ).toBe('daylight');
 });
 it('finds the next lunar rise after an evening set', () => {
   const start = new Date('2026-11-13T04:00Z');

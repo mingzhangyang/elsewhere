@@ -1,7 +1,11 @@
 import { createServer } from 'vite';
 
 // Explicit, optional network check. Deterministic validation never invokes this script.
-const server = await createServer({ server: { middlewareMode: true }, appType: 'custom' });
+const server = await createServer({
+  server: { middlewareMode: true },
+  appType: 'custom',
+  optimizeDeps: { noDiscovery: true },
+});
 try {
   await (await server.ssrLoadModule('/src/domain/temporal.ts')).ensureTemporal();
   const { fetchWeatherForDate } = await server.ssrLoadModule('/src/services/openMeteo.ts');
@@ -26,7 +30,7 @@ try {
         status: result.status,
         selected: selected.status,
         source: selected.source,
-        message: selected.message,
+        issue: selected.issue,
         samples: result.hourly?.length,
       }),
     );

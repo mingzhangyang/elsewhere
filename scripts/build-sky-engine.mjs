@@ -29,6 +29,26 @@ const run = (script, args, cwd = root) =>
 const sha256 = (bytes) => createHash('sha256').update(bytes).digest('hex');
 const copy = (from, to) => copyFile(join(root, from), to);
 const sourceCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
+// Never build a release version whose tag already exists on a different commit.
+if (!version.endsWith('-dev')) {
+  const tag = 'sky-engine-v' + version;
+  let taggedCommit = '';
+  try {
+    taggedCommit = execFileSync('git', ['rev-parse', '--verify', '--quiet', `refs/tags/${tag}^{commit}`], {
+      cwd: root,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+  } catch {
+    // Tag is absent locally (for example, a new release before tagging or a shallow checkout).
+  }
+  if (taggedCommit && taggedCommit !== sourceCommit) {
+    throw new Error(
+      `Tag ${tag} already points to ${taggedCommit}, not ${sourceCommit}. ` +
+        'Bump packages/sky-engine/package.json to a -dev or new release version instead of reusing a published tag.',
+    );
+  }
+}
 
 await rm(output, { recursive: true, force: true });
 await mkdir(stage, { recursive: true });

@@ -188,7 +188,7 @@ export default function App({
   const planetsUp = sky.planets
     .filter((planet) => planet.visible)
     .map((planet) => objectName({ ...planet, kind: 'planet' }, i18n));
-  const focusedVisibility = focused && objectVisibility(focused, sky, weather, preferences);
+  const focusedVisibility = focused && objectVisibility(focused, sky, weather, preferences, layers);
   const place = placeLabel(location, i18n);
   const skyMood =
     sky.sunAltitude > 6
@@ -651,6 +651,7 @@ export default function App({
                   sky={sky}
                   timeZone={location.timezone}
                   selectedId={selectedId}
+                  layers={layers}
                   preferences={preferences}
                   weather={weather}
                   clearSky={clearSky}

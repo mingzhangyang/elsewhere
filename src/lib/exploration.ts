@@ -1,5 +1,5 @@
 import type { HorizontalPosition, SkyState, WeatherValues } from '../types';
-import { MIN_FOV, type CameraView, type Preferences } from './persistence';
+import { MIN_FOV, type CameraView, type LayerSettings, type Preferences } from './persistence';
 import {
   planetVisibilityFactors,
   STAR_VISIBLE_THRESHOLD,
@@ -106,12 +106,13 @@ export function objectVisibility(
   sky: SkyState,
   weather: WeatherValues,
   preferences: Preferences,
+  layers: LayerSettings = preferences.layers,
 ): Visibility {
   if (!aboveHorizon(object)) return { reason: 'horizon' };
   // Safety first: whatever else limits the view, never send anyone searching beside a risen Sun.
   if (object.kind === 'planet' && sky.sun.visible && object.elongation < SUN_GLARE_ELONGATION)
     return { reason: 'near-sun', elongation: object.elongation };
-  if (object.kind === 'star' && !preferences.layers.stars) return { reason: 'layer' };
+  if (object.kind === 'star' && !layers.stars) return { reason: 'layer' };
   if (preferences.horizon === 'ridge' && object.altitude < 1.5) return { reason: 'ridge' };
   const factors =
     object.kind === 'star'

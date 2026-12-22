@@ -8,6 +8,7 @@ import type { NetworkFailure, WeatherIssue } from '../src/types';
 import { weatherIssueText } from '../src/lib/weatherText';
 import { STAR_CATALOG } from '../src/domain/stars';
 import { getPhase } from '../src/domain/astronomy';
+import { memorialMessages } from '../src/i18n/memorial';
 import { latinWords } from './fixtures/latin';
 
 const catalogs: Record<(typeof LOCALES)[number], Messages> = { en, 'zh-Hans': zh };
@@ -70,6 +71,35 @@ describe('message catalogs', () => {
       '南十字座',
       '夏季大三角 · 星群',
     ]);
+  });
+
+  it('keeps the #create memorial messages aligned and free of leftover English in Chinese', () => {
+    const memorialEn = memorialMessages('en');
+    const memorialZh = memorialMessages('zh-Hans');
+    expect(shape(memorialZh)).toEqual(shape(memorialEn));
+    const checkedFunctions = new Set(['zone', 'candidate', 'ready']);
+    const checkChinese = (value: unknown, path: string): void => {
+      if (path === 'languageToggle') {
+        expect(value).toBe('English');
+        return;
+      }
+      if (typeof value === 'function') {
+        expect(checkedFunctions.has(path), `untested function ${path}`).toBe(true);
+        return;
+      }
+      if (typeof value === 'string') {
+        expect(value.trim(), path).not.toBe('');
+        expect(latinWords(value), path).toEqual([]);
+      } else if (value && typeof value === 'object') {
+        for (const [key, child] of Object.entries(value)) checkChinese(child, path ? `${path}.${key}` : key);
+      }
+    };
+    checkChinese(memorialZh, '');
+    expect(latinWords(memorialZh.zone({ timeZone: '北美东部时间' }))).toEqual([]);
+    expect(latinWords(memorialZh.candidate({ utc: '2026-06-22T01:15:00.000Z', offset: '-04:00' }))).toEqual(
+      [],
+    );
+    expect(latinWords(memorialZh.ready({ utc: '2026-06-22T01:15:00.000Z', offset: '-04:00' }))).toEqual([]);
   });
 });
 

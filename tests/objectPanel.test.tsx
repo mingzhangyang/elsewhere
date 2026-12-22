@@ -83,3 +83,48 @@ it('lists the Sun and Moon while stars load, and offers a retry if the catalog f
   fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
   expect(retried).toBe(1);
 });
+
+it('uses effective layers rather than saved preferences when explaining star visibility', () => {
+  const sky = calculateSky(NEW_YORK, new Date('2026-11-13T04:00Z'));
+  const star =
+    sky.stars.find((entry) => entry.name === 'Sirius' && entry.altitude > 10) ??
+    sky.stars.find((entry) => entry.altitude > 15 && entry.magnitude < 1.5)!;
+  const hiddenLayers = { ...preferences.layers, stars: false };
+  const view = render(
+    <ObjectPanel
+      sky={sky}
+      timeZone={NEW_YORK.timezone}
+      selectedId={null}
+      preferences={preferences}
+      layers={hiddenLayers}
+      weather={defaultWeatherValues()}
+      clearSky={false}
+      onSelect={() => {}}
+      onFocus={() => {}}
+      onRise={() => {}}
+      onClearSky={() => {}}
+    />,
+  );
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Find an object' }), {
+    target: { value: star.name || star.id },
+  });
+  expect(screen.getByRole('group', { name: 'Celestial objects' })).toHaveTextContent(
+    'Stars are switched off',
+  );
+  view.rerender(
+    <ObjectPanel
+      sky={sky}
+      timeZone={NEW_YORK.timezone}
+      selectedId={star.id}
+      preferences={preferences}
+      layers={hiddenLayers}
+      weather={defaultWeatherValues()}
+      clearSky={false}
+      onSelect={() => {}}
+      onFocus={() => {}}
+      onRise={() => {}}
+      onClearSky={() => {}}
+    />,
+  );
+  expect(screen.getByText('Stars are switched off')).toBeInTheDocument();
+});

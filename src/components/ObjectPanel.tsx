@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ArrowLeft, Crosshair, Moon, Orbit, Star, Sun } from 'lucide-react';
 import type { BodyId, Planet, SkyState, WeatherValues } from '../types';
-import type { Preferences } from '../lib/persistence';
+import type { LayerSettings, Preferences } from '../lib/persistence';
 import {
   aboveHorizon,
   angularDiameter,
@@ -25,6 +25,7 @@ export default function ObjectPanel({
   timeZone,
   selectedId,
   preferences,
+  layers = preferences.layers,
   weather,
   clearSky,
   stars = 'ready',
@@ -41,6 +42,7 @@ export default function ObjectPanel({
   timeZone: string;
   selectedId: string | null;
   preferences: Preferences;
+  layers?: LayerSettings;
   weather: WeatherValues;
   clearSky: boolean;
   /** The star catalog loads after the first screen. */
@@ -81,7 +83,7 @@ export default function ObjectPanel({
   const name = (object: SkyObject) => objectName(object, i18n);
   const moonPhase = m.phases[sky.moon.phase];
   if (selected) {
-    const visibility = objectVisibility(selected, sky, weather, preferences);
+    const visibility = objectVisibility(selected, sky, weather, preferences, layers);
     const text = m.visibility(visibility, name(selected));
     const phase = planetPhase(selected);
     const formatEvent = (date: Date | null, absent: string) => (date ? m.f.time(date, timeZone) : absent);
@@ -300,7 +302,8 @@ export default function ObjectPanel({
                   ? moonPhase
                   : object.kind === 'sun'
                     ? m.objects.nearestStar
-                    : m.visibility(objectVisibility(object, sky, weather, preferences), name(object)).label}
+                    : m.visibility(objectVisibility(object, sky, weather, preferences, layers), name(object))
+                        .label}
               </small>
             </span>
             <b>{aboveHorizon(object) ? `${m.f.number(object.altitude)}°` : m.objects.below}</b>
