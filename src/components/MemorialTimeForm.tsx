@@ -1,8 +1,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import LocationPicker from './LocationPicker';
 import './memorialTimeForm.css';
-import { useI18n } from '../i18n';
-import { memorialMessages } from '../i18n/memorial';
+import { useI18n, useI18nNamespace, type CreatorMessages } from '../i18n';
 import {
   changeMemorialLocation,
   createReferenceDraft,
@@ -69,14 +68,7 @@ export function memorialFieldsToDraft(fields: MemorialTimeFields): MemorialTimeD
   return { ...referenceDraft, choiceUtc: fields.choiceUtc };
 }
 
-export default function MemorialTimeForm({
-  initialDraft,
-  initialInput,
-  onDraftChange,
-  onResolved,
-  onInvalidated,
-  submitMode = 'check',
-}: {
+interface MemorialTimeFormProps {
   /** Existing SM1 restoration API (also used outside the creator). */
   initialDraft?: MemorialTimeDraft;
   /** Preserve even incomplete form values when returning from the explorer. */
@@ -85,9 +77,36 @@ export default function MemorialTimeForm({
   onResolved: (value: MemorialTime) => void;
   onInvalidated?: () => void;
   submitMode?: 'check' | 'create';
-}) {
+}
+
+export default function MemorialTimeForm(props: MemorialTimeFormProps) {
+  const { m } = useI18n();
+  const { messages: t, failed, retry } = useI18nNamespace('creator');
+  if (!t) {
+    return (
+      <div className="memorial-time-form" role="status">
+        <p className="form-status">{failed ? m.notices['language-unavailable'] : m.document.loading}</p>
+        {failed && (
+          <button type="button" className="secondary-button" onClick={retry}>
+            {m.objects.tryAgain}
+          </button>
+        )}
+      </div>
+    );
+  }
+  return <MemorialTimeFormContent {...props} t={t} />;
+}
+
+function MemorialTimeFormContent({
+  initialDraft,
+  initialInput,
+  onDraftChange,
+  onResolved,
+  onInvalidated,
+  submitMode = 'check',
+  t,
+}: MemorialTimeFormProps & { t: CreatorMessages }) {
   const { locale, m } = useI18n();
-  const t = memorialMessages(locale);
   const radioName = useId();
   const [fields, setFields] = useState<MemorialTimeFields>(() => initialInput ?? initialFields(initialDraft));
   const [feedback, setFeedback] = useState<Feedback>(null);

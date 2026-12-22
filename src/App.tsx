@@ -63,7 +63,6 @@ import {
 import type { RenderStats } from './renderer/performance';
 import { currentLanguage, resolveLocale, setLanguage, useI18n, type LanguageSetting } from './i18n';
 import { objectName, placeLabel } from './i18n/names';
-import { memorialMessages } from './i18n/memorial';
 
 export interface AppProps {
   initialLocation?: LocationInfo;
@@ -84,7 +83,6 @@ export default function App({
   useDesktopTooltips();
   const i18n = useI18n();
   const { m } = i18n;
-  const creatorText = memorialMessages(i18n.locale);
   const [launch] = useState(() => ({
     preferences: loadPreferences(),
     shared:
@@ -479,7 +477,7 @@ export default function App({
               {onReturnToCreator ? (
                 <button className="sky-create-link" type="button" onClick={onReturnToCreator}>
                   <Sparkles size={17} aria-hidden="true" />
-                  {creatorText.returnToArtwork}
+                  {m.controls.returnToArtwork}
                 </button>
               ) : (
                 <a
@@ -493,7 +491,7 @@ export default function App({
                   }}
                 >
                   <Sparkles size={17} aria-hidden="true" />
-                  {creatorText.createEntry}
+                  {m.controls.createEntry}
                 </a>
               )}
             </div>

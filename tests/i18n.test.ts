@@ -2,16 +2,27 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import en, { type Messages } from '../src/i18n/en';
 import zh from '../src/i18n/zh-Hans';
+import creatorEn, { type CreatorMessages } from '../src/i18n/creator.en';
+import creatorZh from '../src/i18n/creator.zh-Hans';
+import momentEn, { type MomentMessages } from '../src/i18n/moment.en';
+import momentZh from '../src/i18n/moment.zh-Hans';
 import { detectLocale, isLanguageSetting, LOCALES } from '../src/i18n';
 import type { Visibility } from '../src/lib/exploration';
 import type { NetworkFailure, WeatherIssue } from '../src/types';
 import { weatherIssueText } from '../src/lib/weatherText';
 import { STAR_CATALOG } from '../src/domain/stars';
 import { getPhase } from '../src/domain/astronomy';
-import { memorialMessages } from '../src/i18n/memorial';
-import { latinWords } from './fixtures/latin';
+import { ALLOWED_LATIN, latinWords } from './fixtures/latin';
 
 const catalogs: Record<(typeof LOCALES)[number], Messages> = { en, 'zh-Hans': zh };
+const creatorCatalogs: Record<(typeof LOCALES)[number], CreatorMessages> = {
+  en: creatorEn,
+  'zh-Hans': creatorZh,
+};
+const momentCatalogs: Record<(typeof LOCALES)[number], MomentMessages> = {
+  en: momentEn,
+  'zh-Hans': momentZh,
+};
 
 /** The shape of a catalog: every key path, with what kind of value it holds. */
 function shape(value: unknown, path = ''): string[] {
@@ -73,10 +84,8 @@ describe('message catalogs', () => {
     ]);
   });
 
-  it('keeps the #create memorial messages aligned and free of leftover English in Chinese', () => {
-    const memorialEn = memorialMessages('en');
-    const memorialZh = memorialMessages('zh-Hans');
-    expect(shape(memorialZh)).toEqual(shape(memorialEn));
+  it('keeps the #create creator namespace aligned and free of leftover English in Chinese', () => {
+    expect(shape(creatorCatalogs['zh-Hans'])).toEqual(shape(creatorCatalogs.en));
     const checkedFunctions = new Set(['zone', 'candidate', 'ready']);
     const checkChinese = (value: unknown, path: string): void => {
       if (path === 'languageToggle') {
@@ -89,17 +98,79 @@ describe('message catalogs', () => {
       }
       if (typeof value === 'string') {
         expect(value.trim(), path).not.toBe('');
-        expect(latinWords(value), path).toEqual([]);
+        const allowed =
+          path === 'postcard.attribution' ? [...ALLOWED_LATIN, 'CC BY-SA', 'CC BY'] : ALLOWED_LATIN;
+        expect(latinWords(value, allowed), path).toEqual([]);
       } else if (value && typeof value === 'object') {
         for (const [key, child] of Object.entries(value)) checkChinese(child, path ? `${path}.${key}` : key);
       }
     };
-    checkChinese(memorialZh, '');
-    expect(latinWords(memorialZh.zone({ timeZone: '北美东部时间' }))).toEqual([]);
-    expect(latinWords(memorialZh.candidate({ utc: '2026-06-22T01:15:00.000Z', offset: '-04:00' }))).toEqual(
+    checkChinese(creatorZh, '');
+    expect(latinWords(creatorZh.zone({ timeZone: '北美东部时间' }))).toEqual([]);
+    expect(latinWords(creatorZh.candidate({ utc: '2026-06-22T01:15:00.000Z', offset: '-04:00' }))).toEqual(
       [],
     );
-    expect(latinWords(memorialZh.ready({ utc: '2026-06-22T01:15:00.000Z', offset: '-04:00' }))).toEqual([]);
+    expect(latinWords(creatorZh.ready({ utc: '2026-06-22T01:15:00.000Z', offset: '-04:00' }))).toEqual([]);
+  });
+
+  it('keeps the moment namespace aligned and free of leftover English in Chinese', () => {
+    expect(shape(momentCatalogs['zh-Hans'])).toEqual(shape(momentCatalogs.en));
+    const checkedFunctions = new Set([
+      'share.includes',
+      'share.device',
+      'share.deviceRounded',
+      'share.arrival',
+      'postcard.alt',
+      'postcard.when',
+      'postcard.subject',
+      'postcard.facing',
+      'postcard.moon',
+      'postcard.conditions',
+      'postcard.provenance',
+      'postcard.method',
+      'postcard.sentences',
+    ]);
+    const checkChinese = (value: unknown, path: string): void => {
+      if (typeof value === 'function') {
+        expect(checkedFunctions.has(path), `untested function ${path}`).toBe(true);
+        return;
+      }
+      if (typeof value === 'string') {
+        expect(value.trim(), path).not.toBe('');
+        const allowed =
+          path === 'postcard.attribution' ? [...ALLOWED_LATIN, 'CC BY-SA', 'CC BY'] : ALLOWED_LATIN;
+        expect(latinWords(value, allowed), path).toEqual([]);
+      } else if (value && typeof value === 'object') {
+        for (const [key, child] of Object.entries(value)) checkChinese(child, path ? `${path}.${key}` : key);
+      }
+    };
+    checkChinese(momentZh, '');
+    expect(latinWords(momentZh.share.device({ latitude: 40.7128, longitude: -74.006 }))).toEqual([]);
+    expect(latinWords(momentZh.share.deviceRounded({ latitude: 40.7, longitude: -74.0 }))).toEqual([]);
+    expect(latinWords(momentZh.share.arrival({ subject: '木星' }))).toEqual([]);
+    expect(latinWords(momentZh.postcard.alt({ place: '纽约' }))).toEqual([]);
+    expect(
+      latinWords(momentZh.postcard.when({ date: '2026年11月15日', time: '20:05', zone: '北美东部时间' })),
+    ).toEqual([]);
+    expect(latinWords(momentZh.postcard.subject({ name: '金星', direction: '西', degrees: 261 }))).toEqual(
+      [],
+    );
+    expect(latinWords(momentZh.postcard.facing({ direction: '南', degrees: 180 }))).toEqual([]);
+    expect(latinWords(momentZh.postcard.moon({ phase: '满月', illumination: 98, up: false }))).toEqual([]);
+    expect(latinWords(momentZh.postcard.conditions({ condition: '多云', cloud: 45 }))).toEqual([]);
+    for (const provenance of [
+      { kind: 'source', source: 'current' },
+      { kind: 'source', source: 'forecast' },
+      { kind: 'source', source: 'recent' },
+      { kind: 'source', source: 'historical' },
+      { kind: 'custom' },
+      { kind: 'clear' },
+      { kind: 'none' },
+    ] as const) {
+      expect(latinWords(momentZh.postcard.provenance(provenance)), JSON.stringify(provenance)).toEqual([]);
+    }
+    expect(latinWords(momentZh.postcard.method({ illustrated: true }))).toEqual([]);
+    expect(latinWords(momentZh.postcard.sentences(['一句。', '两句。']))).toEqual([]);
   });
 });
 
@@ -208,16 +279,16 @@ describe('Chinese sentences', () => {
   });
 
   it('order the share sentence for each language, with or without its optional parts', () => {
-    expect(en.share.includes({ focus: 'Jupiter', customWeather: true })).toBe(
+    expect(momentEn.share.includes({ focus: 'Jupiter', customWeather: true })).toBe(
       'This link includes the place, exact time, camera view centered on Jupiter, layers, and custom weather.',
     );
-    expect(en.share.includes({ customWeather: false })).toBe(
+    expect(momentEn.share.includes({ customWeather: false })).toBe(
       'This link includes the place, exact time, camera view, layers.',
     );
-    expect(zh.share.includes({ focus: '木星', customWeather: true })).toBe(
+    expect(momentZh.share.includes({ focus: '木星', customWeather: true })).toBe(
       '此链接包含地点、精确时间、以木星为中心的视角、图层和自定义天气。',
     );
-    expect(zh.share.includes({ customWeather: false })).toBe('此链接包含地点、精确时间、视角、图层。');
+    expect(momentZh.share.includes({ customWeather: false })).toBe('此链接包含地点、精确时间、视角、图层。');
   });
 
   it('format dates, times, numbers and lists for the language', () => {

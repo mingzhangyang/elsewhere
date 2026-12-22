@@ -1,4 +1,4 @@
-import type { I18n } from '../i18n';
+import { requireNamespace, type I18n, type MomentMessages } from '../i18n';
 import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture } from '../renderer/createSkyRenderer';
 import { angularDiameter, findSkyObject } from '../lib/exploration';
@@ -10,7 +10,6 @@ import { lettering, type ToCanvas } from './illustration';
 import { paintIllustrationPanel } from '../../packages/sky-engine/src/moment/panel';
 import { paintFinish, PAPER } from '../../packages/sky-engine/src/moment/paintFinish';
 import { HORIZON_STEP, horizonAltitude, type HorizonVariant, type IllustrationStyle } from './scenery';
-import { momentImageCopy } from './imageCopy';
 
 /**
  * The keepsake image of a sky moment (ROADMAP phase 3 prototype), composed on a 2D canvas: the sky
@@ -40,6 +39,8 @@ export interface PostcardInput {
   /** The renderer's frame, captured with the ridge drawn only for the ridge variant. Realistic only. */
   capture: SkyCapture | null;
   i18n: I18n;
+  /** On-demand moment copy; defaults to the loaded `moment` namespace for `i18n.locale`. */
+  moment?: MomentMessages;
   /** The site's address, printed small in the corner. */
   site: string;
 }
@@ -89,9 +90,11 @@ export function drawPostcard({
   landscapeArt,
   capture,
   i18n,
+  moment = requireNamespace('moment', i18n.locale),
   site,
 }: PostcardInput): HTMLCanvasElement {
   const { m } = i18n;
+  const copy = moment.postcard;
   const { sky, view, location, instant } = snapshot;
   const width = POSTCARD_WIDTH;
   const skyH = skyHeight(snapshot.aspect);
@@ -100,7 +103,7 @@ export function drawPostcard({
 
   // Text first, to size the panel.
   const place = isDeviceLocation(location)
-    ? { name: m.moment.devicePlace, country: '' }
+    ? { name: copy.devicePlace, country: '' }
     : placeLabel(location, i18n);
   const zone = location.timezone;
   const heading = Math.round(view.heading) % 360;
@@ -126,26 +129,24 @@ export function drawPostcard({
     line(place.name, 56, 700),
     ...(place.country ? [line(place.country, 26, 500, soft, 14)] : []),
     line(
-      m.moment.when({
+      copy.when({
         date: m.f.date(instant, zone),
         time: m.f.time(instant, zone),
         zone: m.f.zone(zone, instant),
-      }) + (style !== 'realistic' ? ` · ${m.moment.illustration}` : ''),
+      }) + (style !== 'realistic' ? ` · ${copy.illustration}` : ''),
       28,
       600,
       ink,
       22,
     ),
-    ...(snapshot.provenance.kind === 'clear'
-      ? [line(momentImageCopy[i18n.locale].clearSkyBadge, 25, 700, '#335b73', 16)]
-      : []),
+    ...(snapshot.provenance.kind === 'clear' ? [line(copy.clearSkyBadge, 25, 700, '#335b73', 16)] : []),
     line(
       subjectName
-        ? m.moment.subject({ name: subjectName, direction, degrees: heading })
-        : m.moment.facing({ direction, degrees: heading }),
+        ? copy.subject({ name: subjectName, direction, degrees: heading })
+        : copy.facing({ direction, degrees: heading }),
     ),
     line(
-      m.moment.moon({
+      copy.moon({
         phase: m.phases[sky.moon.phase],
         illumination: sky.moon.illumination * 100,
         up: sky.moon.visible,
@@ -153,8 +154,8 @@ export function drawPostcard({
     ),
     line(
       snapshot.provenance.kind === 'none'
-        ? m.moment.noWeather
-        : m.moment.conditions({
+        ? copy.noWeather
+        : copy.conditions({
             condition: weatherDescription(snapshot.weather.weatherCode, m),
             cloud: snapshot.weather.cloudCover,
           }),
@@ -164,19 +165,17 @@ export function drawPostcard({
       22,
     ),
     line(
-      m.moment.sentences([
-        m.moment.provenance(snapshot.provenance),
-        m.moment.method({ illustrated: style !== 'realistic' }),
-        ...(style === 'illustrated' && painting === 'nocturne'
-          ? [momentImageCopy[i18n.locale].nocturneMethod]
-          : []),
+      copy.sentences([
+        copy.provenance(snapshot.provenance),
+        copy.method({ illustrated: style !== 'realistic' }),
+        ...(style === 'illustrated' && painting === 'nocturne' ? [copy.nocturneMethod] : []),
       ]),
       20,
       400,
       soft,
       10,
     ),
-    line(m.moment.attribution, 19, 400, faint, 0),
+    line(copy.attribution, 19, 400, faint, 0),
   ];
   const canvas = document.createElement('canvas');
   canvas.width = width;

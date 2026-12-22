@@ -1,6 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
-import { memorialMessages } from './i18n/memorial';
-import { useI18n } from './i18n';
+import { loadNamespace, useI18n } from './i18n';
 import type { MemorialTime } from './lib/memorialTime';
 import type { SkyCreatorDraft } from './lib/skyCreatorDraft';
 import type { AppProps } from './App';
@@ -17,7 +16,10 @@ export function mergeExplorerProps(scenario: AppProps, route: AppProps): AppProp
   };
 }
 
-const Creator = lazy(() => import('./components/SkyArtworkCreator'));
+const Creator = lazy(async () => {
+  const [module] = await Promise.all([import('./components/SkyArtworkCreator'), loadNamespace('creator')]);
+  return module;
+});
 
 // Neither App, Three.js, the renderer, the HYG catalog, nor weather enters #create's
 // static import graph. Preserve the dev scenarios for existing explorer browser tests.
@@ -44,8 +46,7 @@ export function routeForHash(hash: string): Route {
 }
 
 export default function RouteShell({ diagnostics = false }: { diagnostics?: boolean }) {
-  const { locale } = useI18n();
-  const t = memorialMessages(locale);
+  const { m } = useI18n();
   const [route, setRoute] = useState<Route>(() => routeForHash(window.location.hash));
   const [handoff, setHandoff] = useState<ExplorerHandoff | null>(null);
   const savedDraft = useRef<SkyCreatorDraft | null>(null);
@@ -112,7 +113,7 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
     <Suspense
       fallback={
         <main className="creator-loading" role="status">
-          {t.loadingPage}
+          {m.document.loading}
         </main>
       }
     >

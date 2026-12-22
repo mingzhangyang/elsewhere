@@ -6,11 +6,10 @@ import { createPortal } from 'react-dom';
 import type { MomentSnapshot } from '../lib/moment';
 import { momentImageSnapshot } from '../moment/imageWeather';
 import { frameMoment, type MomentFraming } from '../moment/framing';
-import { momentImageCopy, sdkImageCopy } from '../moment/imageCopy';
 import { moonCardWidth } from '../moment/moonCardLayout';
 import type { MoonPortraitSettings } from '../moment/moonPortrait';
 import type { SkyCapture, SkyCaptureOptions } from '../renderer/createSkyRenderer';
-import { useI18n } from '../i18n';
+import { useI18n, useI18nNamespace, type MomentMessages } from '../i18n';
 import { placeLabel } from '../i18n/names';
 import { isDeviceLocation } from '../lib/locations';
 import { labelFontReady } from '../renderer/labelFont';
@@ -27,25 +26,51 @@ const IMAGE_STYLES: ImageStyle[] = [...MOMENT_STYLES, 'moon'];
  * Realistic and illustrated postcards offer horizon variants; the Moon has its own portrait settings.
  * The image is worded in the sender's language and redrawn if it changes.
  */
-export default function MomentImage({
-  snapshot,
-  capture,
-  link,
-  controlsTarget,
-  initialStyle,
-}: {
+interface MomentImageProps {
   snapshot: MomentSnapshot;
   capture: (options: SkyCaptureOptions) => SkyCapture | null;
   link: string;
   controlsTarget?: HTMLElement | null;
   initialStyle?: 'moon';
-}) {
+}
+
+export default function MomentImage(props: MomentImageProps) {
+  const { m } = useI18n();
+  const { messages: moment, failed, retry } = useI18nNamespace('moment');
+  if (!moment) {
+    return (
+      <section className="moment-image" style={{ fontFamily: FONT }}>
+        <div className="moment-preview-slot" aria-busy={!failed}>
+          <div className="moment-preview-transition" role="status">
+            {!failed && <span className="moment-preview-orbit" aria-hidden="true" />}
+            {failed ? m.notices['language-unavailable'] : m.document.loading}
+            {failed && (
+              <button className="secondary-button" onClick={retry}>
+                {m.objects.tryAgain}
+              </button>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+  return <MomentImageContent {...props} moment={moment} />;
+}
+
+function MomentImageContent({
+  snapshot,
+  capture,
+  link,
+  controlsTarget,
+  initialStyle,
+  moment,
+}: MomentImageProps & { moment: MomentMessages }) {
   const i18n = useI18n();
   const { m } = i18n;
-  const copy = momentImageCopy[i18n.locale];
-  const sdkCopy = sdkImageCopy[i18n.locale];
+  const copy = moment.postcard;
+  const moonCopy = moment.moon;
   const place = isDeviceLocation(snapshot.location)
-    ? m.moment.devicePlace
+    ? copy.devicePlace
     : placeLabel(snapshot.location, i18n).name;
   const [style, setStyle] = useState<ImageStyle>(initialStyle ?? 'realistic');
   const [moonSettings, setMoonSettings] = useState<MoonPortraitSettings>({
@@ -112,6 +137,7 @@ export default function MomentImage({
           size: renderSize,
           settings: moonSettings,
           i18n,
+          moment,
           site: window.location.host,
           signal: controller.signal,
         });
@@ -119,7 +145,7 @@ export default function MomentImage({
       }
       const [, landscapeArt] = await Promise.all([
         labelFontReady(
-          place + m.moment.attribution + copy.clearSkyBadge + m.phases[imageSnapshot.sky.moon.phase],
+          place + copy.attribution + copy.clearSkyBadge + m.phases[imageSnapshot.sky.moon.phase],
         ),
         artwork,
       ]);
@@ -142,6 +168,7 @@ export default function MomentImage({
           capture: frame,
           landscapeArt,
           i18n,
+          moment,
           site: window.location.host,
         }).toBlob(resolve, 'image/png');
       });
@@ -170,6 +197,7 @@ export default function MomentImage({
     framing,
     i18n,
     m,
+    moment,
     copy,
     place,
     moonSettings,
@@ -240,7 +268,7 @@ export default function MomentImage({
         </label>
       )}
       <div className="moment-options">
-        <div role="group" aria-label={m.moment.style} className="segmented moment-types">
+        <div role="group" aria-label={copy.style} className="segmented moment-types">
           {IMAGE_STYLES.map((value) => (
             <button
               key={value}
@@ -253,7 +281,7 @@ export default function MomentImage({
                 setStyle(value);
               }}
             >
-              {value === 'moon' ? sdkCopy.moonStyle : m.moment.styles[value]}
+              {value === 'moon' ? moonCopy.moonStyle : copy.styles[value]}
             </button>
           ))}
         </div>
@@ -277,7 +305,7 @@ export default function MomentImage({
           // The illustrated scenes: the four watercolour horizons, and the nocturne's lamplit town.
           <div
             role="group"
-            aria-label={m.moment.horizon}
+            aria-label={copy.horizon}
             className={style === 'illustrated' ? 'segmented five' : 'segmented four'}
           >
             {HORIZON_VARIANTS.map((value) => (
@@ -290,7 +318,7 @@ export default function MomentImage({
                   setPainting('watercolor');
                 }}
               >
-                {m.moment.horizons[value]}
+                {copy.horizons[value]}
               </button>
             ))}
             {style === 'illustrated' && (
@@ -327,28 +355,28 @@ export default function MomentImage({
         {style === 'moon' && (
           <>
             <label className="moment-field">
-              {sdkCopy.orientation}
+              {moonCopy.orientation}
               <select
                 value={moonSettings.orientation}
                 onChange={(event) =>
                   changeMoon({ orientation: event.target.value as MoonPortraitSettings['orientation'] })
                 }
               >
-                <option value="observer">{sdkCopy.observer}</option>
-                <option value="north-up">{sdkCopy.northUp}</option>
+                <option value="observer">{moonCopy.observer}</option>
+                <option value="north-up">{moonCopy.northUp}</option>
               </select>
             </label>
             <label className="moment-field">
-              {sdkCopy.background}
+              {moonCopy.background}
               <select
                 value={moonSettings.background}
                 onChange={(event) =>
                   changeMoon({ background: event.target.value as MoonPortraitSettings['background'] })
                 }
               >
-                <option value="transparent">{sdkCopy.transparent}</option>
-                <option value="dark">{sdkCopy.dark}</option>
-                <option value="light">{sdkCopy.light}</option>
+                <option value="transparent">{moonCopy.transparent}</option>
+                <option value="dark">{moonCopy.dark}</option>
+                <option value="light">{moonCopy.light}</option>
               </select>
             </label>
             <label className="moment-field">
@@ -357,10 +385,10 @@ export default function MomentImage({
                 checked={moonSettings.earthshine}
                 onChange={(event) => changeMoon({ earthshine: event.target.checked })}
               />
-              {sdkCopy.earthshine}
+              {moonCopy.earthshine}
             </label>
             <label className="moment-field">
-              {sdkCopy.resolution}
+              {moonCopy.resolution}
               <select
                 value={resolution}
                 onChange={(event) => {
@@ -379,14 +407,14 @@ export default function MomentImage({
                 ))}
               </select>
             </label>
-            <small className="muted moment-types">{sdkCopy.credit}</small>
+            <small className="muted moment-types">{moonCopy.credit}</small>
           </>
         )}
       </div>
       <div className="moment-actions">
         {status === 'failed' && (
           <button className="secondary-button" onClick={() => setRetry((value) => value + 1)}>
-            {sdkCopy.retry}
+            {moonCopy.retry}
           </button>
         )}
         {style === 'moon' && !file && status !== 'failed' && (
@@ -399,13 +427,13 @@ export default function MomentImage({
               setRenderSize(resolution);
             }}
           >
-            {sdkCopy.prepare}
+            {moonCopy.prepare}
           </button>
         )}
         {file && image && (
           <a className="secondary-button" href={image.url} download={file.name}>
             <span className="moment-download-icon" aria-hidden="true" />
-            {m.moment.save}
+            {copy.save}
           </a>
         )}
         {canSend && (
@@ -414,7 +442,7 @@ export default function MomentImage({
             onClick={() => navigator.share({ files: [file!], text: link }).catch(() => {})}
           >
             <Share2 size={17} />
-            {m.moment.send}
+            {copy.send}
           </button>
         )}
       </div>
@@ -430,8 +458,8 @@ export default function MomentImage({
             src={image.url}
             alt={
               style === 'moon'
-                ? sdkCopy.moon + ' · ' + m.phases[snapshot.sky.moon.phase] + ' · ' + place
-                : m.moment.alt({ place })
+                ? moonCopy.moon + ' · ' + m.phases[snapshot.sky.moon.phase] + ' · ' + place
+                : copy.alt({ place })
             }
             aria-hidden={!ready}
           />
@@ -449,7 +477,7 @@ export default function MomentImage({
         {!ready && (
           <div className="moment-preview-transition" role="status">
             <span className="moment-preview-orbit" aria-hidden="true" />
-            {status === 'failed' ? m.moment.failed : m.moment.drawing}
+            {status === 'failed' ? copy.failed : copy.drawing}
           </div>
         )}
       </div>

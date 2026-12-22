@@ -1,10 +1,9 @@
-import type { I18n } from '../i18n';
+import { requireNamespace, type I18n, type MomentMessages } from '../i18n';
 import { placeLabel } from '../i18n/names';
 import { isDeviceLocation } from '../lib/locations';
 import type { MomentSnapshot } from '../lib/moment';
 import { labelFontReady } from '../renderer/labelFont';
 import { PAPER } from '../../packages/sky-engine/src/moment/paintFinish';
-import { sdkImageCopy } from './imageCopy';
 import { moonCardWidth } from './moonCardLayout';
 import { drawMoonPortrait, type MoonPortraitSettings } from './moonPortrait';
 import { FONT, wrap } from './postcard';
@@ -15,16 +14,17 @@ export function moonCardText(
   settings: MoonPortraitSettings,
   i18n: I18n,
   site: string,
+  moment: MomentMessages = requireNamespace('moment', i18n.locale),
 ) {
   const { m } = i18n;
-  const copy = sdkImageCopy[i18n.locale];
+  const { moon: copy, postcard } = moment;
   const { location, instant, sky } = snapshot;
   const { moon } = sky;
   const place = isDeviceLocation(location)
-    ? { name: m.moment.devicePlace, country: '' }
+    ? { name: postcard.devicePlace, country: '' }
     : placeLabel(location, i18n);
   const zone = location.timezone;
-  const when = m.moment.when({
+  const when = postcard.when({
     date: m.f.date(instant, zone),
     time: m.f.time(instant, zone),
     zone: m.f.zone(zone, instant),
@@ -32,7 +32,7 @@ export function moonCardText(
   return {
     title: place.name,
     when: [place.country, when].filter(Boolean).join(' · '),
-    phase: m.moment.moon({
+    phase: postcard.moon({
       phase: m.phases[moon.phase],
       illumination: moon.illumination * 100,
       up: moon.visible,
@@ -50,6 +50,7 @@ interface MoonCardInput {
   size: number;
   settings: MoonPortraitSettings;
   i18n: I18n;
+  moment?: MomentMessages;
   site: string;
   signal?: AbortSignal;
 }
@@ -67,10 +68,11 @@ export async function drawMoonCard({
   size,
   settings,
   i18n,
+  moment,
   site,
   signal,
 }: MoonCardInput): Promise<HTMLCanvasElement> {
-  const text = moonCardText(snapshot, settings, i18n, site);
+  const text = moonCardText(snapshot, settings, i18n, site, moment);
   await labelFontReady(Object.values(text).join(' '));
   if (signal?.aborted) throw new Error('Moon card cancelled.');
   const canvas = document.createElement('canvas');

@@ -15,7 +15,6 @@ import type { PlanetShape } from '../i18n/en';
 import { objectName, objectNameLang, searchNames } from '../i18n/names';
 import MoonPhase, { MoonPortraitThumbnail, type MoonClockMode } from './MoonPhase';
 import type { MomentSnapshot } from '../lib/moment';
-import { sdkImageCopy } from '../moment/imageCopy';
 
 /** At most this many objects are listed; search finds the rest. */
 const LIST_LIMIT = 40;
@@ -107,7 +106,7 @@ export default function ObjectPanel({
                 clockMode={clockMode}
                 snapshot={moonSnapshot}
                 label={moonPhase}
-                openLabel={sdkImageCopy[i18n.locale].moonOpen}
+                openLabel={m.objects.moonOpen}
                 onOpen={onOpenMoon}
               />
             ) : (

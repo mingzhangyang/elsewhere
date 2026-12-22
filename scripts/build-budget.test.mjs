@@ -22,6 +22,10 @@ async function fixture(order) {
     'lazy-ccc33333.js': 'import "./shared-bbb22222.js";export const lazy = "dynamic chunk";',
     'en-ddd44444.js': 'import "./shared-bbb22222.js";export const en = "English";',
     'zh-Hans-eee55555.js': 'import "./shared-bbb22222.js";export const zh = "中文";',
+    'creator.en-hhh88888.js': 'export default { heading: "The sky remembers" };',
+    'creator.zh-Hans-iii99999.js': 'export default { heading: "星光记得这一刻" };',
+    'moment.en-jjj00000.js': 'export default { title: "Share this sky" };',
+    'moment.zh-Hans-kkk11111.js': 'export default { title: "分享这片天空" };',
     'stars-fff66666.json': '[[1, "Sirius", 6.75], [2, "Vega", 18.61]]',
     'moon-lroc-ggg77777.jpg': 'moon data',
   };
