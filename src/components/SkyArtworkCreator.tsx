@@ -312,12 +312,8 @@ export default function SkyArtworkCreator({
           elsewhere<span>.</span>
         </a>
         <div className="creator-navigation">
-          <button
-            type="button"
-            className="creator-quiet"
-            onClick={toggleLanguage}
-            aria-label={t.languageSwitchLabel}
-          >
+          <button type="button" className="creator-quiet" onClick={toggleLanguage}>
+            <span className="sr-only">{t.languageSwitchLabel}</span>{' '}
             <span lang={locale === 'en' ? 'zh-Hans' : 'en'}>{t.languageToggle}</span>
           </button>
           <button type="button" className="creator-quiet" onClick={() => onExplore()}>

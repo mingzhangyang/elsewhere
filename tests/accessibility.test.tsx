@@ -55,6 +55,7 @@ it('names the time inputs by their visible labels', () => {
 it('has no detected structural accessibility violations in the #create flow', async () => {
   render(<SkyArtworkCreator initialDraft={null} onDraftChange={vi.fn()} onExplore={vi.fn()} />);
   await audit();
+  expect(screen.getByRole('button', { name: 'Switch to Simplified Chinese 中文' })).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Your keepsake' })).toBeInTheDocument();
   expect(screen.getByRole('region', { name: 'Save and explore' })).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Choose a city' }));

@@ -126,7 +126,12 @@ for (const { locale, sky, objects, creatorHeading } of [
     test('no WCAG A or AA violations on #create', async ({ page }) => {
       await page.goto('/#create');
       await expect(page.getByRole('heading', { name: creatorHeading })).toBeVisible();
-      expect(await runAxe(page, { runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa'] } })).toEqual([]);
+      expect(
+        await runAxe(page, {
+          runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] },
+          rules: { 'label-content-name-mismatch': { enabled: true } },
+        }),
+      ).toEqual([]);
     });
   });
 

@@ -118,7 +118,7 @@ describe('the Chinese interface', () => {
   it('renders #create in Chinese without leftover English or structural accessibility violations', async () => {
     render(<SkyArtworkCreator initialDraft={null} onDraftChange={vi.fn()} onExplore={vi.fn()} />);
     expect(screen.getByText('Elsewhere · 星空纪念')).toBeInTheDocument();
-    const toggle = screen.getByRole('button', { name: '切换为英文' });
+    const toggle = screen.getByRole('button', { name: '切换为英文 English' });
     expect(toggle.querySelector('[lang="en"]')).toHaveTextContent('English');
     await check();
     fireEvent.click(screen.getByRole('button', { name: '选择城市' }));

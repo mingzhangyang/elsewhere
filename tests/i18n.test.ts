@@ -77,9 +77,14 @@ describe('message catalogs', () => {
     const memorialEn = memorialMessages('en');
     const memorialZh = memorialMessages('zh-Hans');
     expect(shape(memorialZh)).toEqual(shape(memorialEn));
+    const checkedFunctions = new Set(['zone', 'candidate', 'ready']);
     const checkChinese = (value: unknown, path: string): void => {
       if (path === 'languageToggle') {
         expect(value).toBe('English');
+        return;
+      }
+      if (typeof value === 'function') {
+        expect(checkedFunctions.has(path), `untested function ${path}`).toBe(true);
         return;
       }
       if (typeof value === 'string') {
@@ -90,6 +95,7 @@ describe('message catalogs', () => {
       }
     };
     checkChinese(memorialZh, '');
+    expect(latinWords(memorialZh.zone({ timeZone: '北美东部时间' }))).toEqual([]);
     expect(latinWords(memorialZh.candidate({ utc: '2026-06-22T01:15:00.000Z', offset: '-04:00' }))).toEqual(
       [],
     );
