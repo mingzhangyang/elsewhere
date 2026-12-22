@@ -117,7 +117,7 @@ it('keeps the fixed-size preview slot when the lazy image module fails', () => {
   expect(slot?.querySelector('.moment-preview-transition')).toHaveAttribute('role', 'status');
 });
 
-it('offers a handoff button to customize the current sky moment as a star map', () => {
+it('offers a handoff button to customize the frozen share moment as a star map', () => {
   const onCreateStarMap = vi.fn();
   const ref = createRef<ShareDialogHandle>();
   render(
@@ -136,4 +136,8 @@ it('offers a handoff button to customize the current sky moment as a star map', 
   expect(linkPanel).toContainElement(button);
   fireEvent.click(button);
   expect(onCreateStarMap).toHaveBeenCalledTimes(1);
+  expect(onCreateStarMap).toHaveBeenCalledWith({
+    location: device,
+    instant: new Date('2026-11-15T12:00:00.000Z'),
+  });
 });

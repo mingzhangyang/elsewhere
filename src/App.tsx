@@ -485,7 +485,15 @@ export default function App({
                   className="sky-create-link"
                   href="#create"
                   onClick={(event) => {
-                    if (onCreate) {
+                    if (
+                      onCreate &&
+                      !event.defaultPrevented &&
+                      event.button === 0 &&
+                      !event.metaKey &&
+                      !event.ctrlKey &&
+                      !event.shiftKey &&
+                      !event.altKey
+                    ) {
                       event.preventDefault();
                       onCreate({ location, instant: simTime });
                     }
@@ -757,7 +765,7 @@ export default function App({
         includesCustomWeather={custom}
         onNotice={setNotice}
         capture={(options) => skyRef.current?.capture(options) ?? null}
-        onCreateStarMap={onCreate ? () => onCreate({ location, instant: simTime }) : undefined}
+        onCreateStarMap={onCreate}
       />
     </div>
   );

@@ -5,6 +5,7 @@ import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture, SkyCaptureOptions } from '../renderer/createSkyRenderer';
 import { cityLevel, explorationUrl, type Exploration } from '../lib/persistence';
 import { isDeviceLocation } from '../lib/locations';
+import type { ExplorerMomentHandoff } from '../lib/skyCreatorDraft';
 import { useI18n, useI18nNamespace } from '../i18n';
 import { objectName } from '../i18n/names';
 
@@ -38,8 +39,8 @@ interface Props {
   includesCustomWeather: boolean;
   onNotice: (notice: AppNotice) => void;
   capture: (options: SkyCaptureOptions) => SkyCapture | null;
-  /** Opens #create prefilled with the explorer's current place and instant. */
-  onCreateStarMap?: () => void;
+  /** Opens #create prefilled with the frozen moment shown in this share dialog. */
+  onCreateStarMap?: (moment: ExplorerMomentHandoff) => void;
 }
 
 const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
@@ -201,8 +202,12 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
                     type="button"
                     className="secondary-button full"
                     onClick={() => {
+                      const handoff: ExplorerMomentHandoff = {
+                        location: request.exploration.location,
+                        instant: new Date(request.exploration.instant),
+                      };
                       dialog.current?.close();
-                      onCreateStarMap();
+                      onCreateStarMap(handoff);
                     }}
                   >
                     <Sparkles size={16} aria-hidden="true" />
