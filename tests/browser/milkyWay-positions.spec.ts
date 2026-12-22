@@ -230,10 +230,12 @@ test('Milky Way and postcard pixels follow independent sky coordinates', async (
         const { defaultWeatherValues } = await import('../../src/domain/weather.ts');
         const { createSkyRenderer } = await import('../../src/renderer/createSkyRenderer.ts');
         const { drawPostcard, skyHeight } = await import('../../src/moment/postcard.ts');
-        const { loadLanguage } = await import('../../src/i18n/index.ts');
+        const { loadLanguage, loadNamespace } = await import('../../src/i18n/index.ts');
         const { momentImageSnapshot } = await import('../../src/moment/imageWeather.ts');
         await loadStars();
         const i18n = await loadLanguage('en');
+        // Postcard copy lives in the on-demand `moment` namespace, as in ShareDialog.
+        const moment = await loadNamespace('moment', 'en');
         const instant = new Date(date);
         const sky = calculateSky(location, instant);
         const weather = defaultWeatherValues();
@@ -287,6 +289,7 @@ test('Milky Way and postcard pixels follow independent sky coordinates', async (
               horizon: 'ridge',
               capture,
               i18n,
+              moment,
               site: 'example.test',
             });
             const png = card.toDataURL('image/png');
@@ -324,6 +327,7 @@ test('Milky Way and postcard pixels follow independent sky coordinates', async (
               horizon: 'ridge',
               capture: null,
               i18n,
+              moment,
               site: 'example.test',
             });
             const drawMs = performance.now() - start;
@@ -449,6 +453,7 @@ test('Milky Way and postcard pixels follow independent sky coordinates', async (
                 horizon: 'ridge',
                 capture,
                 i18n,
+                moment,
                 site: 'example.test',
               }).toDataURL('image/png');
             };

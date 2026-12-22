@@ -1,4 +1,4 @@
-import { requireNamespace, type I18n, type MomentMessages } from '../i18n';
+import type { I18n, MomentMessages } from '../i18n';
 import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture } from '../renderer/createSkyRenderer';
 import { angularDiameter, findSkyObject } from '../lib/exploration';
@@ -39,8 +39,8 @@ export interface PostcardInput {
   /** The renderer's frame, captured with the ridge drawn only for the ridge variant. Realistic only. */
   capture: SkyCapture | null;
   i18n: I18n;
-  /** On-demand moment copy; defaults to the loaded `moment` namespace for `i18n.locale`. */
-  moment?: MomentMessages;
+  /** On-demand moment copy for `i18n.locale`; load it with `loadNamespace('moment')` first. */
+  moment: MomentMessages;
   /** The site's address, printed small in the corner. */
   site: string;
 }
@@ -90,7 +90,7 @@ export function drawPostcard({
   landscapeArt,
   capture,
   i18n,
-  moment = requireNamespace('moment', i18n.locale),
+  moment,
   site,
 }: PostcardInput): HTMLCanvasElement {
   const { m } = i18n;

@@ -50,7 +50,8 @@ interface MoonCardInput {
   size: number;
   settings: MoonPortraitSettings;
   i18n: I18n;
-  moment?: MomentMessages;
+  /** On-demand moment copy for `i18n.locale`; load it with `loadNamespace('moment')` first. */
+  moment: MomentMessages;
   site: string;
   signal?: AbortSignal;
 }
