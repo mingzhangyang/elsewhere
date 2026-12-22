@@ -16,8 +16,17 @@ import { labelFontReady } from '../renderer/labelFont';
 import { drawPostcard, FONT, MOMENT_STYLES, nocturneAvailable, type MomentStyle } from '../moment/postcard';
 import { HORIZON_VARIANTS, type HorizonVariant, type IllustrationStyle } from '../moment/scenery';
 import { getZonedParts } from '../domain/time';
+import {
+  downloadPng,
+  exportPaintedCanvasPng,
+  pngShareCapability,
+  sharePng,
+  type ExportedPng,
+  type PngShareCapability,
+  type PngUrlLease,
+} from '../lib/imageDelivery';
 
-type PreviewImage = { url: string; blob: Blob };
+type PreviewImage = { output: ExportedPng; lease: PngUrlLease; share: PngShareCapability };
 type ImageStyle = MomentStyle | 'moon';
 const IMAGE_STYLES: ImageStyle[] = [...MOMENT_STYLES, 'moon'];
 
@@ -103,19 +112,25 @@ function MomentImageContent({
   const [image, setImage] = useState<PreviewImage | null>(null);
   const [pendingImage, setPendingImage] = useState<PreviewImage | null>(null);
   const [status, setStatus] = useState<'drawing' | 'failed' | 'ready'>('drawing');
+  const [deliveryNotice, setDeliveryNotice] = useState<string | null>(null);
   const request = useRef(0);
-  const pendingUrl = useRef<string | null>(null);
+  const pendingPreview = useRef<PreviewImage | null>(null);
   const latest = useRef(capture);
   latest.current = capture;
+  // The moment's own civil date, as printed on the image, not the UTC one.
+  const date = getZonedParts(snapshot.instant, snapshot.location.timezone).date;
+  const filename =
+    style === 'moon' ? `elsewhere-moon-${date}-${renderSize}.png` : `elsewhere-sky-${date}.png`;
   const ready = !!image && status === 'ready';
   useEffect(() => {
     // Only the latest request is shown; a slower earlier one is discarded.
     const ticket = ++request.current;
     const controller = new AbortController();
     // A superseded decode must never replace the visible bitmap or leak its object URL.
-    if (pendingUrl.current) URL.revokeObjectURL(pendingUrl.current);
-    pendingUrl.current = null;
+    pendingPreview.current?.output.release();
+    pendingPreview.current = null;
     setPendingImage(null);
+    setDeliveryNotice(null);
     // Keep the previous image visible while the selected variant is redrawn.
     setStatus('drawing');
     const artwork =
@@ -128,7 +143,7 @@ function MomentImageContent({
             imageSnapshot.sky.sun.azimuth,
           )
         : null;
-    const draw = async (): Promise<Blob | null> => {
+    const draw = async (): Promise<ExportedPng | null> => {
       if (style === 'moon') {
         const { drawMoonCard } = await import('../moment/moonCard');
         if (controller.signal.aborted) return null;
@@ -141,7 +156,7 @@ function MomentImageContent({
           site: window.location.host,
           signal: controller.signal,
         });
-        return new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
+        return exportPaintedCanvasPng(canvas, { filename, requestId: ticket, signal: controller.signal });
       }
       const [, landscapeArt] = await Promise.all([
         labelFontReady(
@@ -149,38 +164,43 @@ function MomentImageContent({
         ),
         artwork,
       ]);
-      return new Promise<Blob | null>((resolve) => {
-        if (ticket !== request.current) return resolve(null);
-        const frame =
-          style === 'realistic'
-            ? latest.current({
-                ridge: horizon === 'ridge',
-                snapshot: imageSnapshot,
-                ...(clearSkyImage ? { weather: imageSnapshot.weather } : {}),
-              })
-            : null;
-        if (style === 'realistic' && !frame) return resolve(null);
-        drawPostcard({
-          snapshot: imageSnapshot,
-          style,
-          painting,
-          horizon,
-          capture: frame,
-          landscapeArt,
-          i18n,
-          moment,
-          site: window.location.host,
-        }).toBlob(resolve, 'image/png');
+      if (controller.signal.aborted || ticket !== request.current) return null;
+      const frame =
+        style === 'realistic'
+          ? latest.current({
+              ridge: horizon === 'ridge',
+              snapshot: imageSnapshot,
+              ...(clearSkyImage ? { weather: imageSnapshot.weather } : {}),
+            })
+          : null;
+      if (style === 'realistic' && !frame) return null;
+      const canvas = drawPostcard({
+        snapshot: imageSnapshot,
+        style,
+        painting,
+        horizon,
+        capture: frame,
+        landscapeArt,
+        i18n,
+        moment,
+        site: window.location.host,
       });
+      return exportPaintedCanvasPng(canvas, { filename, requestId: ticket, signal: controller.signal });
     };
     void draw().then(
-      (blob) => {
-        if (controller.signal.aborted || ticket !== request.current) return;
-        if (!blob) return setStatus('failed');
-        const url = URL.createObjectURL(blob);
-        pendingUrl.current = url;
-        // toBlob is not image-ready: the staged <img> must load and decode first.
-        setPendingImage({ url, blob });
+      (output) => {
+        if (controller.signal.aborted || ticket !== request.current) {
+          output?.release();
+          return;
+        }
+        if (!output) return setStatus('failed');
+        const lease = output.objectUrl();
+        // Prepare the File before exposing share: navigator.share must run inside a real click.
+        const share = pngShareCapability(output);
+        const candidate: PreviewImage = { output, lease, share };
+        pendingPreview.current = candidate;
+        // Encoding is not image-ready: the staged <img> must load and decode first.
+        setPendingImage(candidate);
       },
       () => {
         if (!controller.signal.aborted && ticket === request.current) setStatus('failed');
@@ -202,30 +222,32 @@ function MomentImageContent({
     place,
     moonSettings,
     renderSize,
+    filename,
     retry,
   ]);
   useEffect(
     () => () => {
       request.current++;
-      if (pendingUrl.current) URL.revokeObjectURL(pendingUrl.current);
+      pendingPreview.current?.output.release();
+      pendingPreview.current = null;
     },
     [],
   );
-  // The previous bitmap is released after React commits its decoded replacement.
+  // The previous bitmap and its Blob/URL leases are released after React commits its replacement.
   useEffect(
     () => () => {
-      if (image) URL.revokeObjectURL(image.url);
+      image?.output.release();
     },
     [image],
   );
 
   const finishPending = (candidate: PreviewImage, ok: boolean) => {
-    if (pendingUrl.current !== candidate.url) return;
-    pendingUrl.current = null;
+    if (pendingPreview.current !== candidate) return;
+    pendingPreview.current = null;
     setPendingImage(null);
     setStatus(ok ? 'ready' : 'failed');
-    if (ok) setImage({ url: candidate.url, blob: candidate.blob });
-    else URL.revokeObjectURL(candidate.url);
+    if (ok) setImage(candidate);
+    else candidate.output.release();
   };
   const showPending = (candidate: PreviewImage, element: HTMLImageElement) => {
     void Promise.resolve()
@@ -236,15 +258,34 @@ function MomentImageContent({
       );
   };
 
-  // The moment's own civil date, as printed on the image, not the UTC one.
-  const date = getZonedParts(snapshot.instant, snapshot.location.timezone).date;
-  const filename =
-    style === 'moon' ? `elsewhere-moon-${date}-${renderSize}.png` : `elsewhere-sky-${date}.png`;
-  const file =
-    ready && image && (style !== 'moon' || renderSize === resolution)
-      ? new File([image.blob], filename, { type: 'image/png' })
-      : null;
-  const canSend = !!file && typeof navigator.canShare === 'function' && navigator.canShare({ files: [file] });
+  const exportable = ready && image && (style !== 'moon' || renderSize === resolution) ? image : null;
+  const canSend = exportable?.share === 'files';
+  const save = () => {
+    if (!exportable) return;
+    try {
+      const result = downloadPng(exportable.output);
+      setDeliveryNotice(result.status === 'download-requested' ? copy.downloadRequested : copy.imageOpened);
+    } catch {
+      setDeliveryNotice(copy.downloadError);
+    }
+  };
+  const send = () => {
+    if (!exportable || exportable.share !== 'files') return;
+    const ticket = request.current;
+    setDeliveryNotice(null);
+    try {
+      void sharePng(exportable.output, { text: link }).then(
+        (result) => {
+          if (ticket === request.current && result === 'shared') setDeliveryNotice(copy.shareCompleted);
+        },
+        () => {
+          if (ticket === request.current) setDeliveryNotice(copy.shareError);
+        },
+      );
+    } catch {
+      if (ticket === request.current) setDeliveryNotice(copy.shareError);
+    }
+  };
   const changeMoon = (settings: Partial<MoonPortraitSettings>) => {
     request.current++;
     setStatus('drawing');
@@ -417,7 +458,7 @@ function MomentImageContent({
             {moonCopy.retry}
           </button>
         )}
-        {style === 'moon' && !file && status !== 'failed' && (
+        {style === 'moon' && !exportable && status !== 'failed' && (
           <button
             className="secondary-button"
             disabled={!ready}
@@ -430,22 +471,35 @@ function MomentImageContent({
             {moonCopy.prepare}
           </button>
         )}
-        {file && image && (
-          <a className="secondary-button" href={image.url} download={file.name}>
+        {exportable && (
+          <a
+            className="secondary-button"
+            href={exportable.lease.url}
+            download={exportable.output.filename}
+            onClick={(event) => {
+              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+                return;
+              }
+              event.preventDefault();
+              save();
+            }}
+          >
             <span className="moment-download-icon" aria-hidden="true" />
             {copy.save}
           </a>
         )}
         {canSend && (
-          <button
-            className="secondary-button"
-            onClick={() => navigator.share({ files: [file!], text: link }).catch(() => {})}
-          >
+          <button className="secondary-button" onClick={send}>
             <Share2 size={17} />
             {copy.send}
           </button>
         )}
       </div>
+      {deliveryNotice && (
+        <p className="moment-delivery-status" role="status" aria-live="polite">
+          {deliveryNotice}
+        </p>
+      )}
     </div>
   );
   return (
@@ -455,7 +509,7 @@ function MomentImageContent({
         {image && (
           <img
             className="moment-preview"
-            src={image.url}
+            src={image.lease.url}
             alt={
               style === 'moon'
                 ? moonCopy.moon + ' · ' + m.phases[snapshot.sky.moon.phase] + ' · ' + place
@@ -467,7 +521,7 @@ function MomentImageContent({
         {pendingImage && (
           <img
             className="moment-preview-staged"
-            src={pendingImage.url}
+            src={pendingImage.lease.url}
             alt=""
             aria-hidden="true"
             onLoad={(event) => showPending(pendingImage, event.currentTarget)}

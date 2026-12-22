@@ -44,6 +44,12 @@ const en = {
     alt: ({ place }: { place: string }) => `Keepsake image of the sky over ${place}`,
     save: 'Save image',
     send: 'Send image',
+    downloadRequested:
+      'PNG download requested. Check your browser downloads or Files app; this does not confirm a Photos save.',
+    imageOpened: 'The PNG was opened for saving. Use your browser or system save action.',
+    downloadError: 'The browser could not start the PNG save. Try again.',
+    shareCompleted: 'The system share sheet finished. Delivery to another app is not confirmed.',
+    shareError: 'Image sharing was not available. You can still save the PNG.',
     // On the image itself, in the sender's language.
     devicePlace: 'My location',
     illustration: 'Illustration',
