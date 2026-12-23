@@ -49,6 +49,7 @@ const loaded = new Map<Locale, Promise<I18n>>();
 const namespacePromises = new Map<string, Promise<unknown>>();
 const resolvedNamespaces = new Map<string, unknown>();
 const activatedNamespaces = new Set<I18nNamespace>();
+const pendingNotifications = new Set<string>();
 
 const nsKey = (namespace: I18nNamespace, locale: Locale) => `${namespace}:${locale}`;
 
@@ -77,15 +78,20 @@ function fetchNamespace<K extends I18nNamespace>(
   emitIfActive: boolean,
 ): Promise<NamespaceCatalogs[K]> {
   const key = nsKey(namespace, locale);
+  if (emitIfActive && !resolvedNamespaces.has(key)) pendingNotifications.add(key);
   let pending = namespacePromises.get(key) as Promise<NamespaceCatalogs[K]> | undefined;
   if (!pending) {
     pending = namespaceLoaders[namespace][locale]().then(({ default: catalog }) => {
       const had = resolvedNamespaces.has(key);
       resolvedNamespaces.set(key, catalog);
-      if (emitIfActive && !had && active?.locale === locale) notify();
+      const shouldNotify = pendingNotifications.delete(key);
+      if (shouldNotify && !had && active?.locale === locale) notify();
       return catalog;
     });
-    pending.catch(() => namespacePromises.delete(key));
+    pending.catch(() => {
+      namespacePromises.delete(key);
+      pendingNotifications.delete(key);
+    });
     namespacePromises.set(key, pending);
   }
   return pending;
@@ -185,7 +191,12 @@ export function useI18nNamespace<K extends I18nNamespace>(
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!enabled || messages) {
+    if (!enabled) {
+      setFailed(false);
+      return;
+    }
+    activatedNamespaces.add(namespace);
+    if (messages) {
       setFailed(false);
       return;
     }

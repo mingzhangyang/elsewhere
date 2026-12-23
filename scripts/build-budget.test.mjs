@@ -94,3 +94,24 @@ test('strict budgets compare exact bytes, and warning is separate from gate', as
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test('rejects lazy feature copy or static imports leaked into core language chunks', async () => {
+  const { directory } = await fixture(false);
+  try {
+    await writeFile(
+      join(directory, 'assets', 'en-ddd44444.js'),
+      'import "./shared-bbb22222.js";export const en = "Clear Sky mode";',
+    );
+    const leakedText = await analyzeBuild(directory);
+    await assert.rejects(() => assertBuildBudgets(leakedText, directory), /Lazy feature text/);
+
+    await writeFile(
+      join(directory, 'assets', 'en-ddd44444.js'),
+      'import "./moment.en-jjj00000.js";export const en = "English";',
+    );
+    const leakedImport = await analyzeBuild(directory);
+    await assert.rejects(() => assertBuildBudgets(leakedImport, directory), /startup static graph/);
+  } finally {
+    await rm(directory, { recursive: true, force: true });
+  }
+});

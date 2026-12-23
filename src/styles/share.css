@@ -206,6 +206,10 @@
   text-align: center;
   pointer-events: none;
 }
+.moment-preview-transition button {
+  margin-top: 12px;
+  pointer-events: auto;
+}
 .moment-preview-slot[aria-busy='false'] .moment-preview-orbit {
   display: none;
 }

@@ -148,7 +148,7 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
           initialTime={activeHandoff ? new Date(activeHandoff.utc) : undefined}
           diagnostics={diagnostics}
           onCreate={openCreator}
-          onReturnToCreator={savedDraft.current ? () => openCreator() : undefined}
+          onReturnToCreator={activeHandoff && savedDraft.current ? () => openCreator() : undefined}
         />
       )}
     </Suspense>
