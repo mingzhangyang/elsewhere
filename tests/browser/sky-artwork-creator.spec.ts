@@ -243,10 +243,11 @@ test('explorer and share dialog hand off the current moment into #create', async
   await expect(page.getByRole('button', { name: 'Save PNG' })).toBeEnabled();
   await page.getByLabel(/^Title/).fill('Midnight over Manhattan');
 
-  // Returning restores the shared explorer URL and camera.
+  // Returning restores the shared explorer URL and camera, and keeps Make my sky available.
   await page.getByRole('button', { name: 'Back to the sky' }).click();
   await expect.poll(() => new URL(page.url()).hash).toBe(originalHash);
   await expect(page.getByRole('heading', { name: 'New York', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Make my sky' })).toBeVisible();
 
   // 2. Handoff from inside the Share dialog carries the frozen moment and preserves draft wording.
   await page.getByRole('button', { name: 'Share this sky', exact: true }).click();

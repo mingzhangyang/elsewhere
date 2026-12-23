@@ -132,7 +132,7 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
               {!copyFailed && <span className="moment-preview-orbit" aria-hidden="true" />}
               {copyFailed ? m.notices['language-unavailable'] : m.document.loading}
               {copyFailed && (
-                <button className="secondary-button" onClick={retryCopy}>
+                <button type="button" className="secondary-button" onClick={retryCopy}>
                   {m.objects.tryAgain}
                 </button>
               )}

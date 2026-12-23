@@ -54,7 +54,7 @@ export default function MomentImage(props: MomentImageProps) {
             {!failed && <span className="moment-preview-orbit" aria-hidden="true" />}
             {failed ? m.notices['language-unavailable'] : m.document.loading}
             {failed && (
-              <button className="secondary-button" onClick={retry}>
+              <button type="button" className="secondary-button" onClick={retry}>
                 {m.objects.tryAgain}
               </button>
             )}
@@ -194,9 +194,9 @@ function MomentImageContent({
           return;
         }
         if (!output) return setStatus('failed');
-        const lease = output.objectUrl();
         // Prepare the File before exposing share: navigator.share must run inside a real click.
         const share = pngShareCapability(output);
+        const lease = output.objectUrl();
         const candidate: PreviewImage = { output, lease, share };
         pendingPreview.current = candidate;
         // Encoding is not image-ready: the staged <img> must load and decode first.
