@@ -39,7 +39,6 @@ export interface PostcardInput {
   /** How an illustrated image is painted: watercolour (default) or the nocturne. */
   painting?: IllustrationStyle;
   horizon: HorizonVariant;
-  landscapeArt?: HTMLImageElement | null;
   /** The renderer's frame, captured with the ridge drawn only for the ridge variant. Realistic only. */
   capture: SkyCapture | null;
   i18n: I18n;
@@ -91,7 +90,6 @@ export function drawPostcard({
   style,
   painting = 'watercolor',
   horizon,
-  landscapeArt,
   capture,
   i18n,
   moment,
@@ -206,7 +204,6 @@ export function drawPostcard({
       landscape: horizon,
       text: { object: (object) => objectName(object, i18n), pattern: (id) => m.patterns[id] },
       font: FONT,
-      landscapeArt,
     });
   }
   const painted = style !== 'realistic' || !capture;

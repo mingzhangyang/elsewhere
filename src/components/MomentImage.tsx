@@ -1,5 +1,3 @@
-import { landscapeSeason } from '@orangely/sky-engine/internal/moment/seasons';
-import { loadLandscapeArt } from '../moment/landscapeArt';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Share2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
@@ -134,16 +132,6 @@ function MomentImageContent({
     setDeliveryNotice(null);
     // Keep the previous image visible while the selected variant is redrawn.
     setStatus('drawing');
-    const artwork =
-      // The ridge and the city are painted; the mountains and the cove use artwork.
-      style === 'illustrated' && painting === 'watercolor' && (horizon === 'mountains' || horizon === 'sea')
-        ? loadLandscapeArt(
-            horizon,
-            landscapeSeason(imageSnapshot),
-            imageSnapshot.sky.sunAltitude,
-            imageSnapshot.sky.sun.azimuth,
-          )
-        : null;
     const draw = async (): Promise<ExportedPng | null> => {
       if (style === 'moon') {
         const { drawMoonCard } = await import('../moment/moonCard');
@@ -159,12 +147,9 @@ function MomentImageContent({
         });
         return exportPaintedCanvasPng(canvas, { filename, requestId: ticket, signal: controller.signal });
       }
-      const [, landscapeArt] = await Promise.all([
-        labelFontReady(
-          place + copy.attribution + copy.clearSkyBadge + m.phases[imageSnapshot.sky.moon.phase],
-        ),
-        artwork,
-      ]);
+      await labelFontReady(
+        place + copy.attribution + copy.clearSkyBadge + m.phases[imageSnapshot.sky.moon.phase],
+      );
       if (controller.signal.aborted || ticket !== request.current) return null;
       const frame =
         style === 'realistic'
@@ -181,7 +166,6 @@ function MomentImageContent({
         painting,
         horizon,
         capture: frame,
-        landscapeArt,
         i18n,
         moment,
         site: window.location.host,

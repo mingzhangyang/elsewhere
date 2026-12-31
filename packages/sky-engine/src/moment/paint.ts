@@ -16,6 +16,19 @@ export const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 export const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
 export const mix = (a: Rgb, b: Rgb, t: number): Rgb =>
   a.map((v, i) => Math.round(v + (b[i] - v) * clamp01(t))) as Rgb;
+/** The spread of a colour's channels: how far it stands from grey. */
+const chroma = (c: Rgb) => Math.max(...c) - Math.min(...c);
+/**
+ * A mix that keeps its colour. Halfway between two opposite hues (blue and peach) plain mixing goes
+ * grey, where wet paint stays clear, so the lost chroma is given back.
+ */
+export function mixClear(a: Rgb, b: Rgb, t: number): Rgb {
+  const plain = mix(a, b, t);
+  const lost = lerp(chroma(a), chroma(b), t) / Math.max(12, chroma(plain));
+  const gain = 1 + 0.6 * (Math.max(1, Math.min(2.2, lost)) - 1);
+  const middle = (plain[0] + plain[1] + plain[2]) / 3;
+  return plain.map((v) => Math.max(0, Math.min(255, Math.round(middle + (v - middle) * gain)))) as Rgb;
+}
 export const css = ([r, g, b]: Rgb, alpha = 1) => `rgba(${r},${g},${b},${clamp01(alpha).toFixed(3)})`;
 /** Shadows in a painting lean toward a deep blue-violet, never toward black. */
 export const deepen = (colour: Rgb, amount: number) => mix(colour, [22, 20, 58], amount);
@@ -76,15 +89,15 @@ const PALETTES: [number, Palette][] = [
   ),
   key(
     0,
-    '#2d5cb2 #7696d4 #f2aca4 #ffc27a #ffdc84 #fff2c8 #f2ac94 #91689c #8e84b8 #5c558c #2a2a56 #f6a674 #f0b266',
+    '#2c58b4 #8488d8 #f79e98 #ffb65c #ffd672 #fff0c4 #f6ab92 #8a639e #8e80ba #5f5590 #2c2a5a #ffab70 #f2b060',
   ),
   key(
     6,
-    '#327ad2 #7db4e8 #f6dcbc #ffe8b2 #fff4cc #fffbf0 #fae6d6 #b8a4cc #88aac2 #5c9468 #2c5c40 #dcd472 #e6dc7a',
+    '#2f74cc #74b0e6 #f3d9b6 #ffcd78 #fff0b4 #fffaea #fbe4cc #a99acb #8fb0c0 #6a9a62 #305c3e #f0d868 #ecd86e',
   ),
   key(
     18,
-    '#1a66cc #4a9eea #98d4f6 #d6f0fb #ffffff #ffffff #eef4fc #9cb4e0 #92bcd2 #62a85e #2a6a40 #c2dc68 #cfe46c',
+    '#1c64c8 #479ae6 #92d2f4 #d8f1f8 #ffffff #ffffff #e6eefa #92ace0 #92bcd2 #62a85e #2a6a40 #c2dc68 #cfe46c',
   ),
 ];
 export function paletteFor(sunAltitude: number, cloudCover: number): Palette {

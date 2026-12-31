@@ -5,28 +5,53 @@ import { requireScratchContext, type RenderCanvas, type RenderContext2D } from '
 export const PAPER = '#f6f1e7';
 
 let grainTile: RenderCanvas | null = null;
-/** A tile of paper grain: fine speckle and a few longer fibres, mid-grey around 128. */
+/**
+ * A tile of cold-press paper, mid-grey around 128: a pitted surface lit from the upper left, with a
+ * fine tooth over it and a few longer fibres. It repeats at its edges.
+ */
 function paperGrain(): RenderCanvas {
   if (grainTile) return grainTile;
-  const size = 384;
+  const size = 256;
   const ctx = requireScratchContext(size, size);
   const tile = ctx.canvas;
   const image = ctx.createImageData(size, size);
   const random = seededRandom(1234);
-  for (let i = 0; i < size * size; i++) {
-    const v = 128 + (random() - 0.5) * 70;
-    image.data[i * 4] = image.data[i * 4 + 1] = image.data[i * 4 + 2] = v;
-    image.data[i * 4 + 3] = 255;
-  }
+  // Pits a few pixels across: random heights smoothed over their neighbours, twice for the larger.
+  const blur = (from: Float32Array, reach: number) => {
+    const to = new Float32Array(from.length);
+    for (let y = 0; y < size; y++)
+      for (let x = 0; x < size; x++) {
+        let sum = 0;
+        for (let k = -reach; k <= reach; k++)
+          sum += from[y * size + ((x + k + size) % size)] + from[((y + k + size) % size) * size + x];
+        to[y * size + x] = sum / (4 * reach + 2);
+      }
+    return to;
+  };
+  const rough = Float32Array.from({ length: size * size }, random);
+  const small = blur(blur(rough, 1), 1);
+  const large = blur(blur(blur(rough, 3), 2), 2);
+  const heightAt = (x: number, y: number) => {
+    const i = ((y + size) % size) * size + ((x + size) % size);
+    return small[i] * 0.5 + large[i] * 2.4;
+  };
+  for (let y = 0; y < size; y++)
+    for (let x = 0; x < size; x++) {
+      const i = y * size + x;
+      const slope = heightAt(x + 1, y + 1) - heightAt(x - 1, y - 1);
+      const v = 128 + slope * 95 + (rough[i] - 0.5) * 15;
+      image.data[i * 4] = image.data[i * 4 + 1] = image.data[i * 4 + 2] = v;
+      image.data[i * 4 + 3] = 255;
+    }
   ctx.putImageData(image, 0, 0);
   ctx.lineCap = 'round';
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 70; i++) {
     const x = random() * size,
       y = random() * size,
       a = random() * Math.PI,
       l = 4 + random() * 14;
-    ctx.strokeStyle = random() < 0.5 ? 'rgba(255,255,255,.18)' : 'rgba(0,0,0,.12)';
-    ctx.lineWidth = 0.6 + random() * 0.8;
+    ctx.strokeStyle = random() < 0.5 ? 'rgba(255,255,255,.1)' : 'rgba(0,0,0,.06)';
+    ctx.lineWidth = 0.6 + random() * 0.7;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
@@ -85,19 +110,27 @@ function pigmentWash(): RenderCanvas {
   return tile;
 }
 
-/** The painted area's outline: a rectangle whose edges wander, as a brush leaves them. */
+/** The painted area's outline: a rectangle with eased corners whose edges wander, as a brush leaves them. */
 function paintedEdge(ctx: RenderContext2D, x: number, y: number, w: number, h: number, seed: number) {
-  // Slow drift with a finer tremor, different on each side.
+  // A slow drift, a finer tremor, and here and there a short stretch where the brush ran dry.
   const drift = noise1(seed + 99),
-    tremor = noise1(seed + 199);
-  const wander = (side: number, t: number) =>
-    (drift(side * 61 + t / 90) - 0.5) * 7 + (tremor(side * 47 + t / 17) - 0.5) * 2.4;
-  const corner = 12;
-  ctx.moveTo(x + corner, y + wander(0, 0));
-  for (let t = corner; t <= w - corner; t += 12) ctx.lineTo(x + t, y + wander(0, t));
-  for (let t = corner; t <= h - corner; t += 12) ctx.lineTo(x + w + wander(1, t), y + t);
-  for (let t = w - corner; t >= corner; t -= 12) ctx.lineTo(x + t, y + h + wander(2, t));
-  for (let t = h - corner; t >= corner; t -= 12) ctx.lineTo(x + wander(3, t), y + t);
+    tremor = noise1(seed + 199),
+    dry = noise1(seed + 299);
+  const round = 16;
+  const wander = (side: number, t: number, length: number) => {
+    const near = Math.min(t, length - t);
+    // Corners turn on a quarter circle; the edges between them keep moving.
+    const corner = near < round ? round - Math.sqrt(Math.max(0, round * round - (round - near) ** 2)) : 0;
+    const skip = Math.max(0, dry(side * 83 + t / 46) - 0.8) * 5 * (0.5 + tremor(side * 29 + t / 5));
+    return (
+      corner + (drift(side * 61 + t / 110) - 0.5) * 6 + (tremor(side * 47 + t / 13) - 0.5) * 1.8 + skip * 1.5
+    );
+  };
+  const step = 5;
+  for (let t = 0; t <= w; t += step) ctx.lineTo(x + t, y + wander(0, t, w));
+  for (let t = 0; t <= h; t += step) ctx.lineTo(x + w - wander(1, t, h), y + t);
+  for (let t = w; t >= 0; t -= step) ctx.lineTo(x + t, y + h - wander(2, t, w));
+  for (let t = h; t >= 0; t -= step) ctx.lineTo(x + wander(3, t, h), y + t);
   ctx.closePath();
 }
 
@@ -194,7 +227,8 @@ export function paintFinish(
   const pattern = ctx.createPattern(paperGrain(), 'repeat');
   if (pattern) {
     ctx.globalCompositeOperation = 'overlay';
-    ctx.globalAlpha = sky ? 0.22 : 0.3;
+    // Felt more than seen: the tooth of the paper must never compete with the painting.
+    ctx.globalAlpha = sky ? 0.14 : 0.18;
     ctx.fillStyle = pattern;
     ctx.fillRect(x, y, w, h);
   }

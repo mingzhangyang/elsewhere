@@ -22,6 +22,7 @@ import {
   lerp,
   mark,
   mix,
+  mixClear,
   paletteFor,
   washAt,
 } from './paint';
@@ -138,8 +139,12 @@ export function paintMoon(
   glowAt(ctx, x, y, r * 3.4, lit, 0.09 * (0.4 + illumination) * dusk);
   ctx.save();
   ctx.translate(x, y);
-  // Earthshine: the dark part is a deep, faintly luminous blue rather than a hole.
-  ctx.fillStyle = day > 0.5 ? 'rgba(255,255,255,.2)' : css(hex('#5a6ea8'), 0.3 + 0.25 * (1 - day));
+  // Earthshine: the dark part is barely lighter than the sky around it, never a disc of its own.
+  const ashen = ctx.createRadialGradient(-r * 0.2, -r * 0.2, r * 0.1, 0, 0, r);
+  ashen.addColorStop(0, css(hex('#dfe8ff'), 0.13 - 0.03 * day));
+  ashen.addColorStop(0.85, css(hex('#c3d2f4'), 0.09 - 0.03 * day));
+  ashen.addColorStop(1, css(hex('#c3d2f4'), 0));
+  ctx.fillStyle = ashen;
   ctx.beginPath();
   ctx.arc(0, 0, r, 0, TAU);
   ctx.fill();
@@ -166,19 +171,32 @@ export function paintMoon(
   body.addColorStop(1, '#f0d8a0');
   ctx.fillStyle = body;
   ctx.fillRect(-r, -r, r * 2, r * 2);
-  // Maria as soft watercolour blots.
-  ctx.fillStyle = 'rgba(190,168,134,.3)';
-  for (const [mx, my, mr] of [
-    [-0.28, -0.3, 0.26],
-    [0.12, -0.38, 0.2],
-    [0.22, -0.02, 0.24],
-    [-0.15, 0.12, 0.17],
-    [0.05, 0.42, 0.12],
+  // The seas, laid in as soft overlapping blots, with a couple of bright splashes below them.
+  for (const [mx, my, rx, ry, turnBy, depth] of [
+    [-0.34, -0.36, 0.34, 0.26, -0.5, 0.2],
+    [-0.5, 0.02, 0.24, 0.4, 0.1, 0.17],
+    [-0.2, -0.28, 0.2, 0.18, 0, 0.13],
+    [0.16, -0.34, 0.2, 0.17, 0.3, 0.2],
+    [0.36, -0.12, 0.22, 0.17, 0.6, 0.2],
+    [0.6, 0.06, 0.12, 0.17, 0.1, 0.16],
+    [0.42, 0.16, 0.14, 0.12, 0.2, 0.13],
+    [-0.24, 0.34, 0.2, 0.13, -0.3, 0.16],
+    [0.62, -0.36, 0.1, 0.08, 0.6, 0.18],
   ]) {
-    ctx.beginPath();
-    ctx.ellipse(mx * r, my * r, mr * r, mr * r * 0.82, 0.4, 0, TAU);
-    ctx.fill();
+    ctx.save();
+    ctx.translate(mx * r, my * r);
+    ctx.rotate(turnBy);
+    ctx.scale(1, ry / rx);
+    const sea = ctx.createRadialGradient(0, 0, 0, 0, 0, rx * r);
+    sea.addColorStop(0, css(hex('#a48f7c'), depth * 1.9));
+    sea.addColorStop(0.68, css(hex('#a8937f'), depth * 1.5));
+    sea.addColorStop(1, css(hex('#b09a84'), 0));
+    ctx.fillStyle = sea;
+    ctx.fillRect(-rx * r, -rx * r, rx * r * 2, rx * r * 2);
+    ctx.restore();
   }
+  glowAt(ctx, -0.08 * r, 0.7 * r, r * 0.26, hex('#fffef6'), 0.7);
+  glowAt(ctx, -0.36 * r, -0.08 * r, r * 0.13, hex('#fffef6'), 0.6);
   ctx.restore();
 }
 
@@ -270,42 +288,62 @@ export function drawIllustration(
   const top = yAt(highest),
     span = horizonY - top || 1;
   const gradient = ctx.createLinearGradient(0, top, 0, horizonY);
-  for (const [altitude, colour] of [
-    [highest, palette.zenith],
-    [48, palette.upper],
-    [16, palette.lower],
-    [0, palette.horizon],
-  ] as [number, Rgb][]) {
-    const t = (yAt(Math.min(altitude, highest)) - top) / span;
-    if (Number.isFinite(t)) gradient.addColorStop(clamp01(t), css(colour));
-  }
+  const bands = (
+    [
+      [highest, palette.zenith],
+      [48, palette.upper],
+      [16, palette.lower],
+      [0, palette.horizon],
+    ] as [number, Rgb][]
+  )
+    .map(([altitude, colour]) => ({
+      t: (yAt(Math.min(altitude, highest)) - top) / span,
+      colour,
+    }))
+    .filter(({ t }) => Number.isFinite(t));
+  bands.forEach(({ t, colour }, i) => {
+    gradient.addColorStop(clamp01(t), css(colour));
+    const next = bands[i + 1];
+    if (next)
+      for (const k of [0.25, 0.5, 0.75])
+        gradient.addColorStop(clamp01(lerp(t, next.t, k)), css(mixClear(colour, next.colour, k)));
+  });
   ctx.fillStyle = gradient;
   ctx.fillRect(0, 0, width, height);
   // Wet-in-wet washes: broad, soft sweeps of neighbouring colours, darker and lighter, so no part
   // of the sky is quite even. Kept level and shapeless: they are paint, not a Milky Way.
   const washes = seededRandom(seed + 61);
   const skyBottom = Math.min(height, horizonY);
-  for (let i = 0; i < 22; i++) {
+  for (let i = 0; i < 26; i++) {
     const t = washes();
     const y = lerp(Math.max(0, top), skyBottom, t);
     const r = (50 + washes() * 120) * unit;
     const tone = washes();
     const colour =
-      tone < 0.4
-        ? mix(t < 0.5 ? palette.zenith : palette.upper, [14, 12, 52], 0.25)
+      tone < 0.34
+        ? mix(t < 0.5 ? palette.zenith : palette.upper, [24, 30, 96], 0.12)
         : tone < 0.75
-          ? mix(t < 0.5 ? palette.upper : palette.lower, palette.glow, washes() * 0.25)
+          ? mix(t < 0.5 ? palette.upper : palette.lower, palette.glow, washes() * 0.3)
           : mix(palette.lower, palette.horizon, washes());
-    washAt(ctx, washes() * width, y, r, 4 + washes() * 6, colour, 0.1 + washes() * 0.14);
+    washAt(
+      ctx,
+      washes() * width,
+      y,
+      r,
+      4 + washes() * 6,
+      colour,
+      0.08 + washes() * (tone < 0.34 ? 0.08 : 0.14),
+    );
   }
   // A luminous haze lying on the horizon.
   const haze = ctx.createLinearGradient(0, horizonY - 110 * unit, 0, horizonY + 20 * unit);
   const hazeColour = mix(palette.horizon, palette.glow, 0.4);
   haze.addColorStop(0, css(hazeColour, 0));
   haze.addColorStop(0.8, css(hazeColour, 0.5));
-  haze.addColorStop(1, css(hazeColour, 0.35));
+  haze.addColorStop(1, css(hazeColour, 0.5));
   ctx.fillStyle = haze;
-  ctx.fillRect(0, horizonY - 110 * unit, width, 130 * unit);
+  // Down to the bottom of the sheet: where the land leaves a gap, its edge must not show.
+  ctx.fillRect(0, horizonY - 110 * unit, width, Math.max(130 * unit, height - horizonY + 111 * unit));
 
   // Glows: toward the Sun near the horizon at dusk and dawn, and moonlight around the Moon.
   if (sky.sunAltitude > -14) {
