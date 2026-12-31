@@ -7,13 +7,13 @@ import {
   SKY_CHART_PALETTES,
   type SkyChartDrawObject,
   type SkyChartPalette,
-} from '../../packages/sky-engine/src/moment/chartPaint';
+} from '@orangely/sky-engine/internal/moment/chartPaint';
 
 export {
   SKY_CHART_PALETTES,
   type SkyChartDrawObject,
   type SkyChartPalette,
-} from '../../packages/sky-engine/src/moment/chartPaint';
+} from '@orangely/sky-engine/internal/moment/chartPaint';
 
 export const SKY_CHART_ARTWORK_SIZE = Object.freeze({ width: 1200, height: 1500 });
 const TWO_PI = 2 * Math.PI;

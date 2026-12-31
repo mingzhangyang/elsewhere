@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { galacticFromEquatorial } from '../src/domain/galactic';
-import { calculateStarField, precessionMatrixJ2000ToDate } from '../src/domain/stars';
-import { limitingMagnitude, milkyWayVisibility, twilightVisibility } from '../src/domain/starVisibility';
+import { galacticFromEquatorial } from '@orangely/sky-engine/internal/domain/galactic';
+import { calculateStarField, precessionMatrixJ2000ToDate } from '@orangely/sky-engine/internal/domain/stars';
+import {
+  limitingMagnitude,
+  milkyWayVisibility,
+  twilightVisibility,
+} from '@orangely/sky-engine/internal/domain/starVisibility';
 import { MILKY_WAY_FRAGMENT } from '../src/renderer/milkyWay';
 
 const noMoon = { altitude: -20, illumination: 0 };

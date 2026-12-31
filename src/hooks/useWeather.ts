@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LocationInfo, WeatherResult } from '../types';
 import { fetchWeatherForDate } from '../services/openMeteo';
 import { selectWeather, weatherKey } from '../domain/weather';
-import { civilDayStart, getZonedParts } from '../domain/time';
+import { civilDayStart, getZonedParts } from '@orangely/sky-engine/internal/domain/time';
 import { WeatherRepository } from '../services/weatherRepository';
 
 export function useWeather(location: LocationInfo, instant: Date, loader = fetchWeatherForDate) {

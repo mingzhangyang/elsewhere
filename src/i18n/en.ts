@@ -1,5 +1,5 @@
 import type { BodyId, MoonPhaseKey, NetworkFailure, WeatherSource } from '../types';
-import type { PatternId } from '../domain/stars';
+import type { PatternId } from '@orangely/sky-engine/internal/domain/stars';
 import type { Visibility } from '../lib/exploration';
 import type { NetworkService } from '../lib/networkErrors';
 import { formatters } from './format';

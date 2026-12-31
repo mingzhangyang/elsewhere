@@ -7,13 +7,19 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
-  await (await server.ssrLoadModule('/src/domain/temporal.ts')).ensureTemporal();
-  const { decodeStarColumns } = await server.ssrLoadModule('/src/domain/starCatalogEncoding.ts');
+  await (await server.ssrLoadModule('/packages/sky-engine/src/domain/temporal.ts')).ensureTemporal();
+  const { decodeStarColumns } = await server.ssrLoadModule(
+    '/packages/sky-engine/src/domain/starCatalogEncoding.ts',
+  );
   await (
-    await server.ssrLoadModule('/src/domain/stars.ts')
+    await server.ssrLoadModule('/packages/sky-engine/src/domain/stars.ts')
   ).loadStarCatalog(async () => decodeStarColumns(JSON.parse(await readFile('src/data/stars.json', 'utf8'))));
-  const { calculateSky, calculateDailyEvents } = await server.ssrLoadModule('/src/domain/astronomy.ts');
-  const { civilDayStart, wallTimeCandidates } = await server.ssrLoadModule('/src/domain/time.ts');
+  const { calculateSky, calculateDailyEvents } = await server.ssrLoadModule(
+    '/packages/sky-engine/src/domain/astronomy.ts',
+  );
+  const { civilDayStart, wallTimeCandidates } = await server.ssrLoadModule(
+    '/packages/sky-engine/src/domain/time.ts',
+  );
   const references = JSON.parse(
     await readFile('packages/sky-engine/test/fixtures/horizons/provenance.json', 'utf8'),
   );
@@ -106,7 +112,7 @@ try {
   }
   // Planets: JPL Horizons observer tables (airless, topocentric) and refracted rise/set tables.
   const { angularDiameter } = await server.ssrLoadModule('/src/lib/exploration.ts');
-  const { localDayBounds } = await server.ssrLoadModule('/src/domain/time.ts');
+  const { localDayBounds } = await server.ssrLoadModule('/packages/sky-engine/src/domain/time.ts');
   const planetReferences = JSON.parse(await readFile('tests/fixtures/planets/provenance.json', 'utf8'));
   const tableRows = async (file) =>
     (await readFile('tests/fixtures/planets/' + file, 'utf8'))

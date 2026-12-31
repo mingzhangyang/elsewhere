@@ -6,10 +6,15 @@ package [README](../../packages/sky-engine/README.md) and [API reference](../../
 ## Single source of truth
 
 `packages/sky-engine/src` is the single source of truth for the shared sky calculations and the Canvas
-2D illustration pipeline. Elsewhere's existing `src/domain`, `src/moment`, `src/lib` and ridge entry
-points re-export the relocated modules where needed. No copied implementations or second catalog state
-are introduced. The application imports the source modules directly, not through `src/index.ts`; the
-SDK distribution bundles `src/index.ts`.
+2D illustration pipeline. No copied implementations or second catalog state are introduced. The SDK
+distribution bundles `src/index.ts`.
+
+Elsewhere imports single source modules as `@orangely/sky-engine/internal/<module>`, not through
+`src/index.ts`, so that each page chunk loads only what it uses. The alias exists only in this
+repository (`scripts/sky-engine-alias.ts` for Vite and Vitest, `paths` in `tsconfig.json` for
+TypeScript and Playwright). The published package does not export `internal/`, and these modules may
+change without notice. `tests/architecture.test.ts` rejects relative imports of the package and files
+that only forward it.
 
 ## Boundaries
 

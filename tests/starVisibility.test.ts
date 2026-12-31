@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { objectVisibility, skyObjects, type SkyObject } from '../src/lib/exploration';
 import {
   limitingMagnitude,
@@ -11,7 +11,7 @@ import {
   starPointSize,
   twilightVisibility,
   weatherVisibility,
-} from '../src/domain/starVisibility';
+} from '@orangely/sky-engine/internal/domain/starVisibility';
 import { defaultWeatherValues } from '../src/domain/weather';
 import { starAlpha } from '../src/renderer/starPicking';
 import type { Preferences } from '../src/lib/persistence';

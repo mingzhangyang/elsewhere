@@ -2,7 +2,7 @@ import { createEvent, fireEvent, render, screen } from '@testing-library/react';
 import * as THREE from 'three';
 import { expect, it, vi } from 'vitest';
 import SkyCompass from '../src/components/SkyCompass';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { createCameraViewStore } from '../src/lib/cameraViewStore';
 import { createCameraControls } from '../src/renderer/cameraControls';
 import { NEW_YORK } from './fixtures/locations';

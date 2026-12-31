@@ -1,15 +1,10 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
-import { fileURLToPath } from 'node:url';
+import { skyEngineAlias } from './scripts/sky-engine-alias';
 
 export default defineConfig({
   plugins: [react()],
-  // The Sky Engine examples import the package by name, as a host would (see tsconfig.json paths).
-  resolve: {
-    alias: {
-      '@orangely/sky-engine': fileURLToPath(new URL('./packages/sky-engine/src/index.ts', import.meta.url)),
-    },
-  },
+  resolve: { alias: skyEngineAlias },
   test: {
     restoreMocks: true,
     clearMocks: true,

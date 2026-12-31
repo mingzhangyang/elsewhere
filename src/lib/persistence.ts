@@ -1,14 +1,14 @@
 import type { AppNotice, LocationInfo, WeatherValues } from '../types';
 import { isLanguageSetting, type LanguageSetting } from '../i18n/locale';
-import type { SkyBrightness } from '../domain/starVisibility';
-import { validateObserver } from '../domain/observer';
-import { validateInstant } from '../domain/time';
+import type { SkyBrightness } from '@orangely/sky-engine/internal/domain/starVisibility';
+import { validateObserver } from '@orangely/sky-engine/internal/domain/observer';
+import { validateInstant } from '@orangely/sky-engine/internal/domain/time';
 import { defaultWeatherValues } from '../domain/weather';
 import { isDeviceLocation, normalizeLocation } from './locations';
 
-import type { CameraView, LayerSettings } from '../../packages/sky-engine/src/contracts';
+import type { CameraView, LayerSettings } from '@orangely/sky-engine/internal/contracts';
 
-export type { CameraView, LayerSettings } from '../../packages/sky-engine/src/contracts';
+export type { CameraView, LayerSettings } from '@orangely/sky-engine/internal/contracts';
 
 /** Vertical field of view limits, in degrees. The narrow end frames the Sun or Moon in detail. */
 export const MIN_FOV = 2;

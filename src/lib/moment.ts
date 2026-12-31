@@ -1,13 +1,13 @@
 import type { SkyState, WeatherSelection } from '../types';
-import { CONSTELLATIONS, type PatternId } from '../domain/stars';
+import { CONSTELLATIONS, type PatternId } from '@orangely/sky-engine/internal/domain/stars';
 import type { CameraView, LayerSettings } from './persistence';
-import type { MomentProvenance, MomentSubject } from '../../packages/sky-engine/src/contracts';
+import type { MomentProvenance, MomentSubject } from '@orangely/sky-engine/internal/contracts';
 
 export type {
   MomentProvenance,
   MomentSnapshot,
   MomentSubject,
-} from '../../packages/sky-engine/src/contracts';
+} from '@orangely/sky-engine/internal/contracts';
 
 export function momentProvenance(
   selection: WeatherSelection,

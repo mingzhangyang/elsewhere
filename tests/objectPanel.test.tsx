@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it } from 'vitest';
 import ObjectPanel from '../src/components/ObjectPanel';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { aboveHorizon, skyObjects } from '../src/lib/exploration';
 import type { Preferences } from '../src/lib/persistence';
 import { defaultWeatherValues } from '../src/domain/weather';

@@ -1,4 +1,4 @@
-import { calculateSky } from '../domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { assertMemorialTimeConsistency, type MemorialTime } from '../lib/memorialTime';
 import {
   assertSkyChartCatalog,
@@ -8,9 +8,13 @@ import {
   type SkyChartSnapshot,
   type SkyChartSnapshotInput,
   type PreparedSkyChartSnapshotInput,
-} from '../domain/skyChartSnapshot';
-import { STAR_CATALOG, starCatalogLoaded, type CatalogStar } from '../domain/stars';
-import { SkyEngineError } from '../../packages/sky-engine/src/errors';
+} from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
+import {
+  STAR_CATALOG,
+  starCatalogLoaded,
+  type CatalogStar,
+} from '@orangely/sky-engine/internal/domain/stars';
+import { SkyEngineError } from '@orangely/sky-engine/internal/errors';
 import type { LocationInfo, SkyState } from '../types';
 
 /** The SM1 branch is validated here: domain code never imports from lib/. */

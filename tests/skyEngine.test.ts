@@ -1,16 +1,16 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { expect, it } from 'vitest';
-import * as engine from '../packages/sky-engine/src';
-import { calculateSky } from '../src/domain/astronomy';
+import * as engine from '@orangely/sky-engine';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { defaultWeatherValues } from '../src/domain/weather';
-import { CONSTELLATIONS, loadStarCatalog, STAR_CATALOG } from '../src/domain/stars';
-import { frameMoment } from '../src/moment/framing';
-import { drawIllustration } from '../src/moment/illustration';
-import { createProjection } from '../src/moment/projection';
-import { projectSkyChart } from '../src/domain/skyChartProjection';
-import { selectSkyChartObjects } from '../src/domain/skyChartSelection';
-import { buildSkyChartSnapshot } from '../src/domain/skyChartSnapshot';
+import { CONSTELLATIONS, loadStarCatalog, STAR_CATALOG } from '@orangely/sky-engine/internal/domain/stars';
+import { frameMoment } from '@orangely/sky-engine/internal/moment/framing';
+import { drawIllustration } from '@orangely/sky-engine/internal/moment/illustration';
+import { createProjection } from '@orangely/sky-engine/internal/moment/projection';
+import { projectSkyChart } from '@orangely/sky-engine/internal/domain/skyChartProjection';
+import { selectSkyChartObjects } from '@orangely/sky-engine/internal/domain/skyChartSelection';
+import { buildSkyChartSnapshot } from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -35,7 +35,7 @@ it('keeps the shared engine independent of Elsewhere, React, Three and network c
   }
 });
 
-it('uses exactly the same implementations and live catalog through legacy and engine entries', () => {
+it('uses exactly the same implementations and live catalog through internal modules and the public entry', () => {
   expect(engine.advanced.calculateSky).toBe(calculateSky);
   expect(engine.defaultWeatherValues).toBe(defaultWeatherValues);
   expect(engine.advanced.createProjection).toBe(createProjection);

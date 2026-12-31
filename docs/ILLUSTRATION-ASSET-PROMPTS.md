@@ -2,7 +2,7 @@
 
 Prompts for generating layered painted assets for the illustrated keepsake image with an image model, as a trial before (or instead of) commissioning a painter in phase 4. See [ROADMAP.md](../ROADMAP.md#3-prototype-and-test-a-sky-moment-s) for where procedural painting stops.
 
-These prompts have not yet been run in any generator; expect a few rounds of adjustment. The assets only replace painted shapes. The composing code (`src/moment/`) keeps everything calculated: the sky, the Sun, Moon, planets and stars, cloud amounts and positions, the light direction, and the clip that keeps the ground below the horizon line.
+These prompts have not yet been run in any generator; expect a few rounds of adjustment. The assets only replace painted shapes. The composing code (`packages/sky-engine/src/moment/`) keeps everything calculated: the sky, the Sun, Moon, planets and stars, cloud amounts and positions, the light direction, and the clip that keeps the ground below the horizon line.
 
 ## Hard constraints
 

@@ -28,8 +28,8 @@ import { useSimulation } from './hooks/useSimulation';
 import { useWeather } from './hooks/useWeather';
 import { useDrawerFocus } from './hooks/useDrawerFocus';
 import { useDesktopTooltips } from './hooks/useDesktopTooltips';
-import { MAX_INSTANT } from './domain/time';
-import { calculateSky, nextBodyRise } from './domain/astronomy';
+import { MAX_INSTANT } from '@orangely/sky-engine/internal/domain/time';
+import { calculateSky, nextBodyRise } from '@orangely/sky-engine/internal/domain/astronomy';
 import {
   aboveHorizon,
   findSkyObject,

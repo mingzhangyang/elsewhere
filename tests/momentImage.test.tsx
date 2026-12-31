@@ -6,8 +6,8 @@ import { PRESETS } from '../src/lib/locations';
 import type { MomentSnapshot } from '../src/lib/moment';
 import type { SkyCaptureOptions } from '../src/renderer/createSkyRenderer';
 import { defaultWeatherValues } from '../src/domain/weather';
-import { calculateSky } from '../src/domain/astronomy';
-import { frameMoment } from '../src/moment/framing';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
+import { frameMoment } from '@orangely/sky-engine/internal/moment/framing';
 
 // PNG encoding is held until each test releases it, to force slow and out-of-order results.
 type PostcardInputRecord = {

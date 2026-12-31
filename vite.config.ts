@@ -1,9 +1,11 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { offlinePlugin } from './scripts/offline-plugin';
+import { skyEngineAlias } from './scripts/sky-engine-alias';
 
 export default defineConfig({
   plugins: [react(), offlinePlugin()],
+  resolve: { alias: skyEngineAlias },
   build: {
     // Baseline browsers support native modulepreload; avoid a redundant startup polyfill.
     modulePreload: { polyfill: false },

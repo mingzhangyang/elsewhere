@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { defaultWeatherValues } from '../src/domain/weather';
 import { loadLanguage, loadNamespace } from '../src/i18n';
 import { PRESETS, receivedLocation } from '../src/lib/locations';

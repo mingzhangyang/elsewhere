@@ -5,7 +5,7 @@ import {
   skyArtworkGraphemeCount,
   type SkyArtworkInput,
 } from '../src/lib/skyArtwork';
-import type { SkyChartSnapshot } from '../src/domain/skyChartSnapshot';
+import type { SkyChartSnapshot } from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
 import type { MemorialTime } from '../src/lib/memorialTime';
 import { NEW_YORK, SYDNEY } from './fixtures/locations';
 

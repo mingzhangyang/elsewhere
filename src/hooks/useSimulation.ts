@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LocationInfo } from '../types';
-import { calculateDailyEvents, calculateSky, nextCivilDusk } from '../domain/astronomy';
-import { starCatalogLoaded } from '../domain/stars';
+import {
+  calculateDailyEvents,
+  calculateSky,
+  nextCivilDusk,
+} from '@orangely/sky-engine/internal/domain/astronomy';
+import { starCatalogLoaded } from '@orangely/sky-engine/internal/domain/stars';
 import { loadStars } from '../services/starCatalog';
-import { civilDayStart, getZonedParts, localDayBounds, MAX_INSTANT, MIN_INSTANT } from '../domain/time';
+import {
+  civilDayStart,
+  getZonedParts,
+  localDayBounds,
+  MAX_INSTANT,
+  MIN_INSTANT,
+} from '@orangely/sky-engine/internal/domain/time';
 
 export function useSimulation(initialLocation: LocationInfo, initialTime?: Date) {
   const [location, setLocation] = useState(initialLocation);

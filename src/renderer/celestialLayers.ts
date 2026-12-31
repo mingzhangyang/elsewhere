@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { Star } from '../types';
-import { CONSTELLATIONS, type PatternId } from '../domain/stars';
+import { CONSTELLATIONS, type PatternId } from '@orangely/sky-engine/internal/domain/stars';
 import { directionVector, makeTextSprite } from './resources';
 
 /**

@@ -1,13 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { renderIllustration } from '../packages/sky-engine/src/render';
-import { createProjection } from '../src/moment/projection';
-import { calculateSky } from '../src/domain/astronomy';
+import { renderIllustration } from '@orangely/sky-engine/internal/render';
+import { createProjection } from '@orangely/sky-engine/internal/moment/projection';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { defaultWeatherValues } from '../src/domain/weather';
-import { starVisibilityFactors } from '../src/domain/starVisibility';
+import { starVisibilityFactors } from '@orangely/sky-engine/internal/domain/starVisibility';
 import type { MomentSnapshot } from '../src/lib/moment';
-import { drawNocturne, NOCTURNE_ROOF_TOP, nocturnePalette } from '../packages/sky-engine/src/moment/nocturne';
-import { paintIllustrationPanel } from '../packages/sky-engine/src/moment/panel';
-import { ILLUSTRATION_STYLES } from '../packages/sky-engine/src/moment/scenery';
+import {
+  drawNocturne,
+  NOCTURNE_ROOF_TOP,
+  nocturnePalette,
+} from '@orangely/sky-engine/internal/moment/nocturne';
+import { paintIllustrationPanel } from '@orangely/sky-engine/internal/moment/panel';
+import { ILLUSTRATION_STYLES } from '@orangely/sky-engine/internal/moment/scenery';
 import { NEW_YORK } from './fixtures/locations';
 
 /** A 2D context that records the drawing calls the nocturne makes, in order. */

@@ -7,7 +7,7 @@ import {
   MIN_INSTANT,
   shiftLocalDate,
   wallTimeCandidates,
-} from '../domain/time';
+} from '@orangely/sky-engine/internal/domain/time';
 import type { SkyEvents } from '../types';
 import { useI18n } from '../i18n';
 

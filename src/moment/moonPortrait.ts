@@ -4,7 +4,7 @@ import {
   loadMoonTexture,
   renderMoonPhase,
   type MoonPhaseOptions,
-} from '../../packages/sky-engine/src/moment/moonPhase';
+} from '@orangely/sky-engine/internal/moment/moonPhase';
 import type { MomentSnapshot } from '../lib/moment';
 
 export type MoonPortraitSettings = Required<

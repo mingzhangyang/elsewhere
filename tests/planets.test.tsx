@@ -4,9 +4,12 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { MomentSnapshot } from '../src/lib/moment';
 import ObjectPanel from '../src/components/ObjectPanel';
-import { calculateSky, nextBodyRise } from '../src/domain/astronomy';
-import { PLANET_IDS } from '../src/domain/planets';
-import { planetTwilightVisibility, twilightVisibility } from '../src/domain/starVisibility';
+import { calculateSky, nextBodyRise } from '@orangely/sky-engine/internal/domain/astronomy';
+import { PLANET_IDS } from '@orangely/sky-engine/internal/domain/planets';
+import {
+  planetTwilightVisibility,
+  twilightVisibility,
+} from '@orangely/sky-engine/internal/domain/starVisibility';
 import { defaultWeatherValues } from '../src/domain/weather';
 import {
   aboveHorizon,

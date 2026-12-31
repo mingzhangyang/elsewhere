@@ -6,7 +6,7 @@ import ObjectPanel from '../src/components/ObjectPanel';
 import SkyArtworkCreator from '../src/components/SkyArtworkCreator';
 import { scenarioProps } from '../src/dev/scenarios';
 import { setLanguage } from '../src/i18n';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { defaultWeatherValues } from '../src/domain/weather';
 import { explorationUrl, loadPreferences, parseExploration, type Preferences } from '../src/lib/persistence';
 import { interfaceText, latinWords } from './fixtures/latin';

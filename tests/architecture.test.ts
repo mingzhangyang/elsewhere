@@ -19,6 +19,19 @@ it('keeps domain calculations free of app, network and renderer code', () => {
   expect(outward).toEqual([]);
 });
 
+// The app names the Sky Engine as a package. `/internal/` marks each use of a module the package does
+// not promise to keep, and a file that only forwards one would hide it again.
+it('reaches the Sky Engine by package name, without forwarding files', () => {
+  const files = readdirSync('src', { recursive: true, encoding: 'utf8' }).filter((f) => /\.tsx?$/.test(f));
+  const sources = files.map((file) => ({ file, text: readFileSync(join('src', file), 'utf8') }));
+  expect(sources.some(({ text }) => text.includes("'@orangely/sky-engine/internal/"))).toBe(true);
+  expect(sources.filter(({ text }) => text.includes('packages/sky-engine')).map(({ file }) => file)).toEqual(
+    [],
+  );
+  const forwards = /^export \* from '@orangely\/sky-engine[^']*';$/;
+  expect(sources.filter(({ text }) => forwards.test(text.trim())).map(({ file }) => file)).toEqual([]);
+});
+
 it('keeps network clients out of the renderer and domain', () => {
   for (const dir of ['domain', 'renderer'])
     expect(imports(dir).filter(({ spec }) => spec.includes('services/'))).toEqual([]);

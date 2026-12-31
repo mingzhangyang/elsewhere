@@ -7,7 +7,7 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
-  await (await server.ssrLoadModule('/src/domain/temporal.ts')).ensureTemporal();
+  await (await server.ssrLoadModule('/packages/sky-engine/src/domain/temporal.ts')).ensureTemporal();
   const { fetchWeatherForDate } = await server.ssrLoadModule('/src/services/openMeteo.ts');
   const { selectWeather } = await server.ssrLoadModule('/src/domain/weather.ts');
   const location = {

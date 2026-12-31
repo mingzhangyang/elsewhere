@@ -1,5 +1,5 @@
 import { expect } from 'vitest';
-import type { SkyEngineErrorCode } from '../packages/sky-engine/src/errors';
+import type { SkyEngineErrorCode } from '@orangely/sky-engine/internal/errors';
 
 /** Matches a SkyEngineError with this code (and the name that code implies) in toThrow/rejects. */
 export const skyEngineError = (code: SkyEngineErrorCode) =>

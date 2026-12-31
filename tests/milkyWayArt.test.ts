@@ -1,9 +1,9 @@
 import * as Astronomy from 'astronomy-engine';
 import * as THREE from 'three';
 import { describe, expect, it } from 'vitest';
-import { createSceneToGalactic, type SkyDirection } from '../src/domain/galactic';
-import { calculateStarField } from '../src/domain/stars';
-import { createSkyRay } from '../src/moment/projection';
+import { createSceneToGalactic, type SkyDirection } from '@orangely/sky-engine/internal/domain/galactic';
+import { calculateStarField } from '@orangely/sky-engine/internal/domain/stars';
+import { createSkyRay } from '@orangely/sky-engine/internal/moment/projection';
 
 const RAD = Math.PI / 180;
 

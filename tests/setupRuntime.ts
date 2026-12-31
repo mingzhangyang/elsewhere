@@ -1,7 +1,7 @@
-import { ensureTemporal } from '../src/domain/temporal';
+import { ensureTemporal } from '@orangely/sky-engine/internal/domain/temporal';
 import { readFile } from 'node:fs/promises';
-import { loadStarCatalog } from '../src/domain/stars';
-import { decodeStarColumns } from '../src/domain/starCatalogEncoding';
+import { loadStarCatalog } from '@orangely/sky-engine/internal/domain/stars';
+import { decodeStarColumns } from '@orangely/sky-engine/internal/domain/starCatalogEncoding';
 import { loadNamespace, setLanguage } from '../src/i18n';
 
 // The app loads core language at startup and feature namespaces on demand. Tests preload the

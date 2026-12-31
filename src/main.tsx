@@ -3,7 +3,7 @@ import ReactDOM from 'react-dom/client';
 import RouteShell from './RouteShell';
 import RecoveryBoundary from './components/RecoveryBoundary';
 import './styles.css';
-import { ensureTemporal } from './domain/temporal';
+import { ensureTemporal } from '@orangely/sky-engine/internal/domain/temporal';
 import { resolveLocale, setLanguage } from './i18n';
 import { loadPreferences } from './lib/persistence';
 

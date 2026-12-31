@@ -2,7 +2,7 @@ import { requireNamespace, type I18n, type MomentMessages } from '../i18n';
 import { keepsakePlaceLabel } from '../i18n/names';
 import type { MomentSnapshot } from '../lib/moment';
 import { labelFontReady } from '../renderer/labelFont';
-import { PAPER } from '../../packages/sky-engine/src/moment/paintFinish';
+import { PAPER } from '@orangely/sky-engine/internal/moment/paintFinish';
 import { moonCardWidth } from './moonCardLayout';
 import { drawMoonPortrait, type MoonPortraitSettings } from './moonPortrait';
 import { FONT, wrap } from './postcard';

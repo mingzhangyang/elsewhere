@@ -311,7 +311,7 @@ it('applies shared-link layers to the visit without saving them as the recipient
 
 it('explains focused and inspected star visibility using shared-link layers', async () => {
   vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
-  const { calculateSky } = await import('../src/domain/astronomy');
+  const { calculateSky } = await import('@orangely/sky-engine/internal/domain/astronomy');
   const instant = '2026-11-13T04:00:00.000Z';
   const sky = calculateSky(PRESETS[0], new Date(instant));
   const star = sky.stars.find((entry) => entry.altitude > 20 && entry.magnitude < 1.5)!;

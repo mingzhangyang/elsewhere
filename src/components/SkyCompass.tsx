@@ -1,5 +1,5 @@
 import { memo, useMemo, useSyncExternalStore } from 'react';
-import { projectSkyChart } from '../domain/skyChartProjection';
+import { projectSkyChart } from '@orangely/sky-engine/internal/domain/skyChartProjection';
 import { pickSkyChartDirection, projectViewFootprint, SKY_CHART_CARDINALS } from '../domain/skyViewFootprint';
 import type { CameraViewStore } from '../lib/cameraViewStore';
 import type { SkyState } from '../types';

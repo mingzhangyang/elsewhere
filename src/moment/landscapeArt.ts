@@ -1,11 +1,11 @@
-import { landscapeLight, type LandscapeSeason } from './seasons';
+import { landscapeLight, type LandscapeSeason } from '@orangely/sky-engine/internal/moment/seasons';
 
 const assets = import.meta.glob<string>('../assets/{valley,coast}/*.webp', {
   eager: true,
   import: 'default',
 });
 
-export { landscapeLight } from './seasons';
+export { landscapeLight } from '@orangely/sky-engine/internal/moment/seasons';
 
 export async function loadLandscapeArt(
   scene: 'mountains' | 'sea',

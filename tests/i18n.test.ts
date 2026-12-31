@@ -10,8 +10,8 @@ import { detectLocale, isLanguageSetting, LOCALES } from '../src/i18n';
 import type { Visibility } from '../src/lib/exploration';
 import type { NetworkFailure, WeatherIssue } from '../src/types';
 import { weatherIssueText } from '../src/lib/weatherText';
-import { STAR_CATALOG } from '../src/domain/stars';
-import { getPhase } from '../src/domain/astronomy';
+import { STAR_CATALOG } from '@orangely/sky-engine/internal/domain/stars';
+import { getPhase } from '@orangely/sky-engine/internal/domain/astronomy';
 import { ALLOWED_LATIN, latinWords } from './fixtures/latin';
 
 const catalogs: Record<(typeof LOCALES)[number], Messages> = { en, 'zh-Hans': zh };

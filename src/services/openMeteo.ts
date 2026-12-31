@@ -1,6 +1,6 @@
 import type { LocationInfo, WeatherMeasurements, WeatherPoint, WeatherResult } from '../types';
-import { getZonedParts, localDayBounds } from '../domain/time';
-import { validateObserver } from '../domain/observer';
+import { getZonedParts, localDayBounds } from '@orangely/sky-engine/internal/domain/time';
+import { validateObserver } from '@orangely/sky-engine/internal/domain/observer';
 import { weatherKey } from '../domain/weather';
 import { isDeviceLocation } from '../lib/locations';
 import { ReadableError, weatherFailure } from '../lib/networkErrors';

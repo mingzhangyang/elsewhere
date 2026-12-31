@@ -1,5 +1,8 @@
 import * as THREE from 'three';
-import { EQUATORIAL_TO_GALACTIC, MILKY_WAY_SHAPE as shape } from '../domain/galactic';
+import {
+  EQUATORIAL_TO_GALACTIC,
+  MILKY_WAY_SHAPE as shape,
+} from '@orangely/sky-engine/internal/domain/galactic';
 
 /**
  * The Milky Way as a procedural glow on a sphere that turns with the stars. The sphere holds

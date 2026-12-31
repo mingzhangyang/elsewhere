@@ -1,10 +1,13 @@
-import type { SkyChartSnapshot, SkyChartSnapshotObject } from '../domain/skyChartSnapshot';
+import type {
+  SkyChartSnapshot,
+  SkyChartSnapshotObject,
+} from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
 import { assertMemorialTimeConsistency, type MemorialTime } from './memorialTime';
 import type { Locale } from '../i18n/locale';
 
-import type { SkyArtworkTheme } from '../../packages/sky-engine/src/moment/chartPaint';
+import type { SkyArtworkTheme } from '@orangely/sky-engine/internal/moment/chartPaint';
 
-export type { SkyArtworkTheme } from '../../packages/sky-engine/src/moment/chartPaint';
+export type { SkyArtworkTheme } from '@orangely/sky-engine/internal/moment/chartPaint';
 
 /** SM3-A has one deliberately fixed design, independent of the explorer and its weather. */
 export interface SkyArtworkInput {
