@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { calculateDailyEvents, calculateSky } from '../src/domain/astronomy';
-import { civilDayStart, localDayBounds } from '../src/domain/time';
+import { calculateDailyEvents, calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
+import { civilDayStart, localDayBounds } from '@orangely/sky-engine/internal/domain/time';
 import { angularDiameter } from '../src/lib/exploration';
 import type { PlanetId } from '../src/types';
 import references from './fixtures/planets/provenance.json';

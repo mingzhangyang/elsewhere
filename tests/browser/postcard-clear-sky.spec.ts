@@ -139,8 +139,10 @@ test('a true overcast deck covers the full canvas without opaque flat slabs', as
   test.skip(info.project.name !== 'chromium', 'Chromium pixel qualification');
   await page.goto('/?scenario=overcast');
   const result = await page.evaluate(async () => {
-    const modules = ['/src/moment/clouds.ts', '/src/moment/paint.ts', '/src/lib/random.ts'];
-    const [clouds, paint, random] = await Promise.all(modules.map((url) => import(/* @vite-ignore */ url)));
+    const modules = ['clouds.ts', 'paint.ts', '../lib/random.ts'];
+    const [clouds, paint, random] = await Promise.all(
+      modules.map((file) => import(/* @vite-ignore */ '/packages/sky-engine/src/moment/' + file)),
+    );
     const read = (amount: number) => {
       const canvas = document.createElement('canvas');
       canvas.width = 1200;

@@ -210,6 +210,27 @@ describe('portable exploration state', () => {
     expect(savePreferences({ ...result.value, saved: [PRESETS[1]], hintDismissed: true })).toBe(true);
     expect(loadPreferences().value.saved).toEqual([PRESETS[1]]);
   });
+  it('leaves out one unreadable place and keeps every other place and setting', () => {
+    const valid = {
+      ...loadPreferences().value,
+      saved: [PRESETS[1], PRESETS[2]],
+      recent: [PRESETS[3]],
+      quality: 'low' as const,
+      language: 'zh-Hans' as const,
+    };
+    const store = (value: object) => localStorage.setItem('elsewhere.preferences.v1', JSON.stringify(value));
+    const broken = { ...PRESETS[0], timezone: 'Mars/Phobos' };
+    store({ ...valid, saved: [PRESETS[1], broken, PRESETS[2]] });
+    const loaded = loadPreferences();
+    expect(loaded).toEqual({ value: valid, notice: { code: 'saved-place-unreadable' } });
+    // The next change writes back what was kept, and the notice has nothing left to report.
+    expect(savePreferences({ ...loaded.value, hintDismissed: true })).toBe(true);
+    expect(loadPreferences()).toEqual({ value: { ...valid, hintDismissed: true }, notice: null });
+
+    // Recent places come and go by themselves, so one lost there needs no notice.
+    store({ ...valid, recent: [null, PRESETS[3]] });
+    expect(loadPreferences()).toEqual({ value: valid, notice: null });
+  });
   it('shares a temporary clear-sky preview without replacing original custom conditions', () => {
     const preview = { ...exploration, clearSky: true };
     expect(parseExploration(new URL(explorationUrl(preview)).hash).value).toEqual(preview);

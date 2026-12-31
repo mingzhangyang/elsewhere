@@ -1,5 +1,10 @@
-import { Temporal, ensureTemporal } from '../domain/temporal';
-import { MAX_INSTANT, MIN_INSTANT, validateInstant, wallTimeCandidates } from '../domain/time';
+import { Temporal, ensureTemporal } from '@orangely/sky-engine/internal/domain/temporal';
+import {
+  MAX_INSTANT,
+  MIN_INSTANT,
+  validateInstant,
+  wallTimeCandidates,
+} from '@orangely/sky-engine/internal/domain/time';
 import type { LocationInfo } from '../types';
 
 export const DEFAULT_REFERENCE_TIME = '22:00';

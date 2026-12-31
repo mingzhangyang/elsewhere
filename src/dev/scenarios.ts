@@ -1,6 +1,6 @@
 import type { AppProps } from '../App';
 import { defaultWeatherValues, weatherKey } from '../domain/weather';
-import { localDayBounds } from '../domain/time';
+import { localDayBounds } from '@orangely/sky-engine/internal/domain/time';
 import { PRESETS } from '../lib/locations';
 
 type Scenario = { time?: string; cloudCover: number; precipitation: number; code: number };

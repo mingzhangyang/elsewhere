@@ -114,6 +114,8 @@ export function createCameraControls(
   canvas.addEventListener(
     'keydown',
     (event) => {
+      // Browser shortcuts (page zoom, back) use the same keys with a modifier.
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
       const step = (((event.shiftKey ? 10 : 3) * Math.PI) / 180) * lookScale();
       if (event.key === 'ArrowLeft') yaw += step;
       else if (event.key === 'ArrowRight') yaw -= step;

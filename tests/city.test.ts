@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSky } from '../src/domain/astronomy';
-import { paintCity } from '../packages/sky-engine/src/moment/city';
-import type { LandScene } from '../packages/sky-engine/src/moment/landscape';
-import { paletteFor } from '../packages/sky-engine/src/moment/paint';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
+import { paintCity } from '@orangely/sky-engine/internal/moment/city';
+import type { LandScene } from '@orangely/sky-engine/internal/moment/landscape';
+import { paletteFor } from '@orangely/sky-engine/internal/moment/paint';
 import { NEW_YORK } from './fixtures/locations';
 
 const LAMP = 'rgba(255,211,126,';

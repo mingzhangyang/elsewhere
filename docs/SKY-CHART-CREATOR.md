@@ -1,6 +1,6 @@
 # Sky Moments SM3-C — Creator and Explorer Handoff
 
-Status: **implementation proposed in SM3-C PR, awaiting automated verification and SM4 physical device testing**. No editable artwork links, storage account or new #sky= protocol. This document describes the implementation contract, not an SM4 acceptance.
+Status: **live; automated checks pass in CI, SM4 physical device testing is open**. No editable artwork links, storage account or new #sky= protocol. This document describes the implementation contract, not an SM4 acceptance.
 
 ## Entry and deployment
 
@@ -30,6 +30,8 @@ A ready preview alone is **not** a downloadable work. Both `#create` (`src/lib/s
 Clicking **Explore this sky / 进入这一刻的天空** passes only the resolved `event.location` and exact `event.utc` in memory to the dynamically loaded existing `App` via `initialLocation` and `initialTime`. The existing `useSimulation` initializes paused and non-following. It follows its real daylight, weather and horizon rules, with the existing camera default. Nothing from the artwork's illustrative daytime/weather bypass gets applied to the explorer.
 
 The reverse action returns to `#create`, re-renders the form with the last in-tab input, title, phrase and palette. Since the prior PNG is disposed, the user must recheck the time to generate a fresh, safe output. A browser reload, separate tab or external `#sky=` link intentionally does **not** recover the unsaved in-memory draft.
+
+Leaving the explorer for `#create` and coming back, with **Back to the sky** or the browser's Back, resumes the explorer as it was left: place, time (or following real time), view, layers, custom weather and centered object. `RouteShell` keeps these sessions in memory only. `history.state` holds just a number that says which session belongs to an entry, so a reload falls back to the entry's own URL.
 
 ## Validation and evidence
 

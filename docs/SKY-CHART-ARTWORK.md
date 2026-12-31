@@ -1,6 +1,6 @@
 # Sky Moments SM3-A — artwork model and Canvas 2D painter
 
-Status: **SM3-A vector artwork + SM3-B PNG export + SM3-C in-branch creator route (pending validation)**. No artwork-link protocol, OS album-save confirmation or changes to existing postcards. Explorer startup does not import creator resources; direct #create does not import explorer resources. See [SKY-CHART-CREATOR.md](SKY-CHART-CREATOR.md) for state-machine, draft, renderer, PNG and explorer handoff contracts.
+Status: **SM3-A vector artwork + SM3-B PNG export + SM3-C creator route, all live**. No artwork-link protocol, OS album-save confirmation or changes to existing postcards. Explorer startup does not import creator resources; direct #create does not import explorer resources. See [SKY-CHART-CREATOR.md](SKY-CHART-CREATOR.md) for state-machine, draft, renderer, PNG and explorer handoff contracts.
 
 This document supplements SKY-CHART-SNAPSHOT.md, SKY-MOMENT-TIME-FIXTURES.md, SCIENCE.md and SKY-MOMENTS-PLAN.md.
 

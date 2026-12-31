@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { STAR_MODEL } from '../domain/starVisibility';
+import { STAR_MODEL } from '@orangely/sky-engine/internal/domain/starVisibility';
 
 const glsl = (value: number) => (Number.isInteger(value) ? value.toFixed(1) : String(value));
 

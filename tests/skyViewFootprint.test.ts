@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { projectSkyChart } from '../src/domain/skyChartProjection';
+import { projectSkyChart } from '@orangely/sky-engine/internal/domain/skyChartProjection';
 import {
   pickSkyChartDirection,
   projectViewFootprint,

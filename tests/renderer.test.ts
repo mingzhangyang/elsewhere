@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import zh from '../src/i18n/zh-Hans';
 import { createCelestialLayers } from '../src/renderer/celestialLayers';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { NEW_YORK } from './fixtures/locations';
 import {
   betterDiscHit,

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { prepareIllustrationScene } from '../packages/sky-engine/src/render';
-import { frameMoment } from '../src/moment/framing';
-import { createProjection } from '../src/moment/projection';
-import { calculateSky } from '../src/domain/astronomy';
+import { prepareIllustrationScene } from '@orangely/sky-engine/internal/render';
+import { frameMoment } from '@orangely/sky-engine/internal/moment/framing';
+import { createProjection } from '@orangely/sky-engine/internal/moment/projection';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { defaultWeatherValues } from '../src/domain/weather';
 import { PRESETS } from '../src/lib/locations';
 import type { MomentSnapshot } from '../src/lib/moment';

@@ -6,8 +6,8 @@ import {
   calculateStarField,
   equatorialToScene,
   STAR_CATALOG,
-} from '../src/domain/stars';
-import { calculateSky } from '../src/domain/astronomy';
+} from '@orangely/sky-engine/internal/domain/stars';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import {
   apparentDirection,
   createPlaybackTurn,

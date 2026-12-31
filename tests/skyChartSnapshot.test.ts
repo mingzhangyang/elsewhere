@@ -1,16 +1,21 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { INVALID_INPUT } from './skyEngineErrorMatchers';
 import rows from '../src/data/stars.json';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import {
   assertSkyChartCatalog,
   buildPreparedSkyChartSnapshot,
   buildSkyChartSnapshot,
   prepareSkyChartSnapshotInput,
   type SkyChartSnapshotInput,
-} from '../src/domain/skyChartSnapshot';
-import { SkyChartCatalogNotReadyError } from '../src/domain/skyChartSelection';
-import { loadStarCatalog, STAR_CATALOG, type CatalogRow, type CatalogStar } from '../src/domain/stars';
+} from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
+import { SkyChartCatalogNotReadyError } from '@orangely/sky-engine/internal/domain/skyChartSelection';
+import {
+  loadStarCatalog,
+  STAR_CATALOG,
+  type CatalogRow,
+  type CatalogStar,
+} from '@orangely/sky-engine/internal/domain/stars';
 import {
   createSkyChartSnapshotCoordinator,
   prepareSkyChartSnapshotRequest,

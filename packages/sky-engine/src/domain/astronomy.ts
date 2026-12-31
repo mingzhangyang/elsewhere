@@ -57,6 +57,13 @@ export function nextBodyRise(location: LocationInfo, body: BodyId, date: Date): 
   );
 }
 
+/** The first civil dusk in the day after `from`; null when the Sun does not sink through -6° in it. */
+export function nextCivilDusk(location: LocationInfo, from: Date): Date | null {
+  validateObserver(location);
+  const observer = new Astronomy.Observer(location.latitude, location.longitude, location.elevation);
+  return Astronomy.SearchAltitude(Astronomy.Body.Sun, observer, -1, from, 1, -6)?.date ?? null;
+}
+
 /** Every event is constrained to [local midnight, next local midnight). */
 export function calculateDailyEvents(location: LocationInfo, date: Date): SkyEvents {
   validateObserver(location);

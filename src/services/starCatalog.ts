@@ -1,6 +1,6 @@
 import catalogUrl from '../data/stars.json?url';
-import { loadStarCatalog, type CatalogRow } from '../domain/stars';
-import { decodeStarColumns } from '../domain/starCatalogEncoding';
+import { loadStarCatalog, type CatalogRow } from '@orangely/sky-engine/internal/domain/stars';
+import { decodeStarColumns } from '@orangely/sky-engine/internal/domain/starCatalogEncoding';
 
 /**
  * The catalog is fetched as data rather than imported as a module: browsers may remember a failed

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INVALID_INPUT } from './skyEngineErrorMatchers';
-import { MAX_INSTANT, MIN_INSTANT, validateInstant } from '../src/domain/time';
+import { MAX_INSTANT, MIN_INSTANT, validateInstant } from '@orangely/sky-engine/internal/domain/time';
 import {
   assertMemorialTimeConsistency,
   createReferenceDraft,

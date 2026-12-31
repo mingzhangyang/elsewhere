@@ -226,7 +226,7 @@ test('Milky Way and postcard pixels follow independent sky coordinates', async (
         // Use the actual production renderer, real star catalog, capture path and
         // postcard compositor inside the browser, not an emulated fragment shader.
         const { loadStars } = await import('../../src/services/starCatalog.ts');
-        const { calculateSky } = await import('../../src/domain/astronomy.ts');
+        const { calculateSky } = await import('../../packages/sky-engine/src/domain/astronomy.ts');
         const { defaultWeatherValues } = await import('../../src/domain/weather.ts');
         const { createSkyRenderer } = await import('../../src/renderer/createSkyRenderer.ts');
         const { drawPostcard, skyHeight } = await import('../../src/moment/postcard.ts');

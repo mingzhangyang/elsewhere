@@ -1,9 +1,8 @@
 import { requireNamespace, type I18n, type MomentMessages } from '../i18n';
-import { placeLabel } from '../i18n/names';
-import { isDeviceLocation } from '../lib/locations';
+import { keepsakePlaceLabel } from '../i18n/names';
 import type { MomentSnapshot } from '../lib/moment';
 import { labelFontReady } from '../renderer/labelFont';
-import { PAPER } from '../../packages/sky-engine/src/moment/paintFinish';
+import { PAPER } from '@orangely/sky-engine/internal/moment/paintFinish';
 import { moonCardWidth } from './moonCardLayout';
 import { drawMoonPortrait, type MoonPortraitSettings } from './moonPortrait';
 import { FONT, wrap } from './postcard';
@@ -20,9 +19,7 @@ export function moonCardText(
   const { moon: copy, postcard } = moment;
   const { location, instant, sky } = snapshot;
   const { moon } = sky;
-  const place = isDeviceLocation(location)
-    ? { name: postcard.devicePlace, country: '' }
-    : placeLabel(location, i18n);
+  const place = keepsakePlaceLabel(location, i18n, postcard.devicePlace);
   const zone = location.timezone;
   const when = postcard.when({
     date: m.f.date(instant, zone),

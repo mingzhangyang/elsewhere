@@ -1,5 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
+/** These need the production build: its service worker, and the headers it is served with. */
+const PRODUCTION = ['**/offline.spec.ts', '**/production-headers.spec.ts'];
+
 export default defineConfig({
   testDir: './tests/browser',
   timeout: 30000,
@@ -20,14 +23,14 @@ export default defineConfig({
     },
   ],
   projects: [
-    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: '**/offline.spec.ts' },
-    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: '**/offline.spec.ts' },
-    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: '**/offline.spec.ts' },
+    { name: 'chromium', use: { ...devices['Desktop Chrome'] }, testIgnore: PRODUCTION },
+    { name: 'firefox', use: { ...devices['Desktop Firefox'] }, testIgnore: PRODUCTION },
+    { name: 'webkit', use: { ...devices['Desktop Safari'] }, testIgnore: PRODUCTION },
     // Language cases set their own phone size; running them again under mobile emulation adds nothing.
     {
       name: 'mobile-chromium',
       use: { ...devices['Pixel 7'] },
-      testIgnore: ['**/offline.spec.ts', '**/language.spec.ts'],
+      testIgnore: [...PRODUCTION, '**/language.spec.ts'],
     },
     {
       name: 'mobile-webkit-sky-export',
@@ -37,7 +40,7 @@ export default defineConfig({
     {
       name: 'offline-chromium',
       use: { ...devices['Desktop Chrome'], baseURL: 'http://127.0.0.1:4173' },
-      testMatch: '**/offline.spec.ts',
+      testMatch: PRODUCTION,
     },
   ],
 });

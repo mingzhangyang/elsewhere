@@ -1,5 +1,15 @@
-# Cache rules read by Cloudflare static assets (see docs/RELEASE.md). Cloudflare does not serve this file.
-# Other files keep Cloudflare's default, which revalidates on every request.
+# Response headers read by Cloudflare static assets (see docs/RELEASE.md). Cloudflare does not serve this file.
+# Local previews and the production browser tests send the /* block too (scripts/preview-headers.ts).
+
+# Only this origin's code runs, and it talks only to itself and Open-Meteo. A new service needs its host here.
+# script-src allows inline scripts for one reason: Cloudflare's JavaScript detections adds one to each page,
+# different every time, and static files cannot carry the per-response nonce that would single it out.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; connect-src 'self' https://api.open-meteo.com https://archive-api.open-meteo.com https://geocoding-api.open-meteo.com; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+
+# Cache rules. Other files keep Cloudflare's default, which revalidates on every request.
 
 # Every file under /assets/ carries a content hash (checked by scripts/check-build.mjs).
 /assets/*

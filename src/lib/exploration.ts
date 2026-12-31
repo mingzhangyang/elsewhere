@@ -5,11 +5,11 @@ import {
   STAR_VISIBLE_THRESHOLD,
   starVisibilityFactors,
   twilightVisibility,
-} from '../domain/starVisibility';
+} from '@orangely/sky-engine/internal/domain/starVisibility';
 
-import type { SkyObject } from '../../packages/sky-engine/src/contracts';
+import type { SkyObject } from '@orangely/sky-engine/internal/contracts';
 
-export type { SkyObject } from '../../packages/sky-engine/src/contracts';
+export type { SkyObject } from '@orangely/sky-engine/internal/contracts';
 
 /** The Sun, the Moon, the planets (innermost first), then the catalog's stars, brightest first. */
 export function skyObjects(sky: SkyState): SkyObject[] {

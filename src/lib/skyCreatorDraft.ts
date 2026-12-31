@@ -1,5 +1,5 @@
 import type { MemorialTimeFields } from '../components/MemorialTimeForm';
-import { formatOffset, getZonedParts, wallTimeCandidates } from '../domain/time';
+import { formatOffset, getZonedParts, wallTimeCandidates } from '@orangely/sky-engine/internal/domain/time';
 import type { LocationInfo } from '../types';
 import { isDeviceLocation } from './locations';
 import { DEFAULT_REFERENCE_TIME } from './memorialTime';

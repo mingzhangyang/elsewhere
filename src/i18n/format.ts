@@ -1,4 +1,4 @@
-import { formatDate, formatTime, formatTimeZoneName } from '../domain/time';
+import { formatDate, formatTime, formatTimeZoneName } from '@orangely/sky-engine/internal/domain/time';
 
 /**
  * Locale-aware formatting shared by the message catalogs and components. Each catalog builds its own

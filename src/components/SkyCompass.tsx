@@ -1,5 +1,5 @@
 import { memo, useMemo, useSyncExternalStore } from 'react';
-import { projectSkyChart } from '../domain/skyChartProjection';
+import { projectSkyChart } from '@orangely/sky-engine/internal/domain/skyChartProjection';
 import { pickSkyChartDirection, projectViewFootprint, SKY_CHART_CARDINALS } from '../domain/skyViewFootprint';
 import type { CameraViewStore } from '../lib/cameraViewStore';
 import type { SkyState } from '../types';
@@ -104,6 +104,7 @@ function SkyNavigation({ view, sky, showStars, onNavigate }: Props) {
           if (point) onNavigate(point.altitude, point.altitude === 90 ? camera.heading : point.azimuth);
         }}
         onKeyDown={(event) => {
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
           let { altitude, heading: azimuth } = camera;
           if (event.key === 'ArrowUp') altitude += 10;
           else if (event.key === 'ArrowDown') altitude -= 10;

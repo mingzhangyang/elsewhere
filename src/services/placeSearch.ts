@@ -1,5 +1,5 @@
 import type { LocationInfo } from '../types';
-import { validateObserver } from '../domain/observer';
+import { validateObserver } from '@orangely/sky-engine/internal/domain/observer';
 import { ReadableError } from '../lib/networkErrors';
 import { finiteNumber as number, record } from './providerJson';
 

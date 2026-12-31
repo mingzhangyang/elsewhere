@@ -6,12 +6,16 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 try {
-  await (await server.ssrLoadModule('/src/domain/temporal.ts')).ensureTemporal();
-  const { decodeStarColumns } = await server.ssrLoadModule('/src/domain/starCatalogEncoding.ts');
+  await (await server.ssrLoadModule('/packages/sky-engine/src/domain/temporal.ts')).ensureTemporal();
+  const { decodeStarColumns } = await server.ssrLoadModule(
+    '/packages/sky-engine/src/domain/starCatalogEncoding.ts',
+  );
   await (
-    await server.ssrLoadModule('/src/domain/stars.ts')
+    await server.ssrLoadModule('/packages/sky-engine/src/domain/stars.ts')
   ).loadStarCatalog(async () => decodeStarColumns(JSON.parse(await readFile('src/data/stars.json', 'utf8'))));
-  const { calculateSky, calculateDailyEvents } = await server.ssrLoadModule('/src/domain/astronomy.ts');
+  const { calculateSky, calculateDailyEvents } = await server.ssrLoadModule(
+    '/packages/sky-engine/src/domain/astronomy.ts',
+  );
   const { PRESETS } = await server.ssrLoadModule('/src/lib/locations.ts');
   const date = new Date('2026-11-24T02:00Z'),
     events = calculateDailyEvents(PRESETS[0], date),

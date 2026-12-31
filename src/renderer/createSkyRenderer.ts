@@ -1,12 +1,12 @@
 import { createCameraControls } from './cameraControls';
 import * as THREE from 'three';
 import type { BodyId, Planet, PlanetId, SkyState, Star, WeatherValues } from '../types';
-import type { PatternId } from '../domain/stars';
-import { PLANETS } from '../domain/planets';
+import type { PatternId } from '@orangely/sky-engine/internal/domain/stars';
+import { PLANETS } from '@orangely/sky-engine/internal/domain/planets';
 import type { CameraView, Preferences } from '../lib/persistence';
 import type { MomentSnapshot } from '../lib/moment';
 import { createCelestialLayers, type ScreenBox } from './celestialLayers';
-import { seededRandom } from '../lib/random';
+import { seededRandom } from '@orangely/sky-engine/internal/lib/random';
 // Bundled through Vite so its URL carries a content hash and can be cached as immutable.
 import moonMapUrl from '../assets/moon-lroc.jpg?url';
 import {
@@ -21,7 +21,7 @@ import {
   moonTextureDetail,
 } from './shaders';
 import { directionVector, makeGlowTexture, setAtDirection } from './resources';
-import { RIDGE_RADIUS, ridgeHeight } from './ridge';
+import { RIDGE_RADIUS, ridgeHeight } from '@orangely/sky-engine/internal/moment/ridge';
 import { advancePrecipitation, windVector } from './precipitation';
 import { createFrameLoop } from './frameLoop';
 import { adaptiveRatio, percentile, type RenderStats } from './performance';
@@ -37,7 +37,7 @@ import {
   starPointSize,
   twilightVisibility,
   weatherVisibility,
-} from '../domain/starVisibility';
+} from '@orangely/sky-engine/internal/domain/starVisibility';
 import {
   apparentDirection,
   createPlaybackTurn,

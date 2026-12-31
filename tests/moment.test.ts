@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
-import { createProjection } from '../src/moment/projection';
+import { createProjection } from '@orangely/sky-engine/internal/moment/projection';
 import {
   HORIZON_VARIANTS,
   ISLAND_TOP,
@@ -8,14 +8,14 @@ import {
   TOWN_TOP,
   horizonAltitude,
   type HorizonVariant,
-} from '../src/moment/scenery';
+} from '@orangely/sky-engine/internal/moment/scenery';
 import { wrap } from '../src/moment/postcard';
 import { momentImageSnapshot } from '../src/moment/imageWeather';
-import { landscapeSeason } from '../src/moment/seasons';
+import { landscapeSeason } from '@orangely/sky-engine/internal/moment/seasons';
 import { landscapeLight } from '../src/moment/landscapeArt';
-import { drawIllustration } from '../src/moment/illustration';
+import { drawIllustration } from '@orangely/sky-engine/internal/moment/illustration';
 import { defaultWeatherValues } from '../src/domain/weather';
-import { ridgeAltitude, ridgeHeight, RIDGE_RADIUS } from '../src/renderer/ridge';
+import { ridgeAltitude, ridgeHeight, RIDGE_RADIUS } from '@orangely/sky-engine/internal/moment/ridge';
 import { directionVector } from '../src/renderer/resources';
 import {
   arrivalStart,
@@ -24,7 +24,7 @@ import {
   patternCenter,
   subjectField,
 } from '../src/lib/moment';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { cityLevel, parseExploration, type Exploration } from '../src/lib/persistence';
 import { normalizeLocation, PRESETS } from '../src/lib/locations';
 import type { WeatherSelection } from '../src/types';
@@ -35,10 +35,10 @@ const painted = vi.hoisted(
   () => [] as ({ kind: 'cloud' } | { kind: 'fill'; arcs: { x: number; y: number; r: number }[] })[],
 );
 // These recording-context tests exercise scene ordering, not browser pixel buffers.
-vi.mock('../packages/sky-engine/src/moment/milkyWayArt', () => ({ paintMilkyWay: vi.fn() }));
+vi.mock('@orangely/sky-engine/internal/moment/milkyWayArt', () => ({ paintMilkyWay: vi.fn() }));
 
 // The cloud painters, unchanged, noting each call in `painted`.
-vi.mock('../packages/sky-engine/src/moment/clouds', async (importOriginal) => {
+vi.mock('@orangely/sky-engine/internal/moment/clouds', async (importOriginal) => {
   const clouds = await importOriginal<Record<string, unknown>>();
   return Object.fromEntries(
     Object.entries(clouds).map(([name, value]) => [

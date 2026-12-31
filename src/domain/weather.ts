@@ -6,15 +6,15 @@ import type {
   WeatherSelection,
   WeatherValues,
 } from '../types';
-import { getZonedParts } from './time';
-import { defaultWeatherValues } from '../../packages/sky-engine/src/domain/weather';
+import { getZonedParts } from '@orangely/sky-engine/internal/domain/time';
+import { defaultWeatherValues } from '@orangely/sky-engine/internal/domain/weather';
 
 /**
  * Weather as the simulation uses it: which sample applies at an instant, how samples interpolate,
  * and what the renderer assumes where a measurement is missing. Fetching lives in services/.
  */
 
-export { defaultWeatherValues } from '../../packages/sky-engine/src/domain/weather';
+export { defaultWeatherValues } from '@orangely/sky-engine/internal/domain/weather';
 
 export function weatherKey(location: LocationInfo, date: Date): string {
   return `${location.latitude},${location.longitude},${location.elevation},${location.timezone},${getZonedParts(date, location.timezone).date}`;

@@ -11,11 +11,12 @@ const zh: MomentMessages = {
     close: '关闭分享',
     includes: ({ focus, customWeather }) =>
       `此链接包含地点、精确时间、${focus ? `以${focus}为中心的` : ''}视角、图层${customWeather ? '和自定义天气' : ''}。`,
-    device: ({ latitude, longitude }) =>
-      `它包含你设备的精确坐标：${f.number(latitude, 5)}, ${f.number(longitude, 5)}。只有在你愿意让对方看到这个位置时才分享。`,
+    device: ({ latitude, longitude, received = false }) =>
+      `它包含${received ? '分享者' : '你'}设备的精确坐标：${f.number(latitude, 5)}, ${f.number(longitude, 5)}。只有在你愿意让对方看到这个位置时才分享。`,
     deviceRounded: ({ latitude, longitude }) =>
       `此链接中的位置已粗略到约 10 公里（${f.number(latitude, 1)}, ${f.number(longitude, 1)}）。`,
     precise: '分享我的精确位置',
+    preciseReceived: '分享精确位置',
     arrival: ({ subject }) => `打开时，视角会转向${subject}。`,
     field: '星空链接',
     copied: '已复制',

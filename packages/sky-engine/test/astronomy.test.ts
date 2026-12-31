@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateDailyEvents, calculateSky } from '../src/domain/astronomy';
+import { calculateDailyEvents, calculateSky, nextCivilDusk } from '../src/domain/astronomy';
 import { civilDayStart, localDayBounds } from '../src/domain/time';
 import { horizontalFromEquatorial } from '../src/domain/stars';
 import { NEW_YORK, SYDNEY, TROMSO } from './fixtures/locations';
@@ -34,6 +34,17 @@ describe('sky invariants', () => {
     expect(sky.moon.illumination).toBeLessThanOrEqual(1);
     expect(sky.moon.distanceKm).toBeGreaterThan(350000);
     expect(sky.moon.distanceKm).toBeLessThan(420000);
+  });
+  it('finds the dusk after a noon, on that date or past midnight', () => {
+    const noon = new Date('2026-11-12T17:00Z');
+    const { twilightDusk } = calculateDailyEvents(NEW_YORK, noon);
+    expect(Math.abs(nextCivilDusk(NEW_YORK, noon)!.getTime() - twilightDusk!.getTime())).toBeLessThan(1000);
+    // Reykjavik keeps UTC. This date begins with the dusk of the evening before.
+    const reykjavik = { ...TROMSO, latitude: 64.1466, longitude: -21.9426, timezone: 'Atlantic/Reykjavik' };
+    const events = calculateDailyEvents(reykjavik, new Date('2026-05-14T12:00Z'));
+    expect(events.twilightDusk!.getTime()).toBeLessThan(events.sunrise!.getTime());
+    expect(nextCivilDusk(reykjavik, events.solarNoon!)!.toISOString()).toMatch(/^2026-05-15T00:/);
+    expect(nextCivilDusk(TROMSO, new Date('2026-06-21T12:00Z'))).toBeNull();
   });
   it('represents polar day and polar night', () => {
     expect(calculateSky(TROMSO, new Date('2026-06-21T12:00Z')).events.daylightHours).toBe(24);

@@ -10,8 +10,8 @@ import { detectLocale, isLanguageSetting, LOCALES } from '../src/i18n';
 import type { Visibility } from '../src/lib/exploration';
 import type { NetworkFailure, WeatherIssue } from '../src/types';
 import { weatherIssueText } from '../src/lib/weatherText';
-import { STAR_CATALOG } from '../src/domain/stars';
-import { getPhase } from '../src/domain/astronomy';
+import { STAR_CATALOG } from '@orangely/sky-engine/internal/domain/stars';
+import { getPhase } from '@orangely/sky-engine/internal/domain/astronomy';
 import { ALLOWED_LATIN, latinWords } from './fixtures/latin';
 
 const catalogs: Record<(typeof LOCALES)[number], Messages> = { en, 'zh-Hans': zh };
@@ -147,6 +147,9 @@ describe('message catalogs', () => {
     checkChinese(momentZh, '');
     expect(latinWords(momentZh.share.device({ latitude: 40.7128, longitude: -74.006 }))).toEqual([]);
     expect(latinWords(momentZh.share.deviceRounded({ latitude: 40.7, longitude: -74.0 }))).toEqual([]);
+    expect(
+      latinWords(momentZh.share.device({ latitude: 40.7128, longitude: -74.006, received: true })),
+    ).toEqual([]);
     expect(latinWords(momentZh.share.arrival({ subject: '木星' }))).toEqual([]);
     expect(latinWords(momentZh.postcard.alt({ place: '纽约' }))).toEqual([]);
     expect(

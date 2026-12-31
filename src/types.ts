@@ -1,6 +1,6 @@
-import type { WeatherSource, WeatherValues } from '../packages/sky-engine/src/types';
+import type { WeatherSource, WeatherValues } from '@orangely/sky-engine/internal/types';
 
-export * from '../packages/sky-engine/src/types';
+export * from '@orangely/sky-engine/internal/types';
 
 export type WeatherMeasurements = {
   [K in Exclude<keyof WeatherValues, 'visibilityAvailable'>]: number | null;
@@ -76,6 +76,7 @@ export type AppNotice = {
     | 'offline-unavailable'
     | 'preferences-not-saved'
     | 'preferences-unreadable'
+    | 'saved-place-unreadable'
     | 'invalid-link'
     | 'no-rise'
     | 'rise-failed'

@@ -14,12 +14,30 @@ const en = {
     close: 'Close sharing',
     includes: ({ focus, customWeather }: { focus?: string; customWeather: boolean }) =>
       `This link includes the place, exact time, camera view${focus ? ` centered on ${focus}` : ''}, layers${customWeather ? ', and custom weather' : ''}.`,
-    device: ({ latitude, longitude }: { latitude: number; longitude: number }) =>
-      `It includes your exact device coordinates: ${f.number(latitude, 5)}, ${f.number(longitude, 5)}. Share only if you want the recipient to see this location.`,
+    /** `received`: the position came in someone's link, so it is not "yours". */
+    device: ({
+      latitude,
+      longitude,
+      received = false,
+    }: {
+      latitude: number;
+      longitude: number;
+      received?: boolean;
+    }) =>
+      `It includes ${received ? 'the' : 'your'} exact device coordinates: ${f.number(latitude, 5)}, ${f.number(longitude, 5)}. Share only if you want the recipient to see this location.`,
     /** Device locations are shared rounded unless the person chooses otherwise. */
-    deviceRounded: ({ latitude, longitude }: { latitude: number; longitude: number }) =>
-      `Your location is rounded to about 10 km in this link (${f.number(latitude, 1)}, ${f.number(longitude, 1)}).`,
+    deviceRounded: ({
+      latitude,
+      longitude,
+      received = false,
+    }: {
+      latitude: number;
+      longitude: number;
+      received?: boolean;
+    }) =>
+      `${received ? 'The shared' : 'Your'} location is rounded to about 10 km in this link (${f.number(latitude, 1)}, ${f.number(longitude, 1)}).`,
     precise: 'Share my exact location',
+    preciseReceived: 'Share the exact location',
     arrival: ({ subject }: { subject: string }) => `When opened, the view turns to ${subject}.`,
     field: 'Sky link',
     copied: 'Copied',

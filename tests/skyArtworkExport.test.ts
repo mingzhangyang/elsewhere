@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { SkyChartSnapshot } from '../src/domain/skyChartSnapshot';
+import type { SkyChartSnapshot } from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
 import type { MemorialTime } from '../src/lib/memorialTime';
 import { createSkyArtwork, type SkyArtwork } from '../src/lib/skyArtwork';
 import {

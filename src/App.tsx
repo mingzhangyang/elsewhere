@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useEffect, useImperativeHandle, useMemo, useReducer, useRef, useState, type Ref } from 'react';
 import {
   ArrowUpRight,
   Cloud,
@@ -28,8 +28,8 @@ import { useSimulation } from './hooks/useSimulation';
 import { useWeather } from './hooks/useWeather';
 import { useDrawerFocus } from './hooks/useDrawerFocus';
 import { useDesktopTooltips } from './hooks/useDesktopTooltips';
-import { MAX_INSTANT } from './domain/time';
-import { calculateSky, nextBodyRise } from './domain/astronomy';
+import { MAX_INSTANT } from '@orangely/sky-engine/internal/domain/time';
+import { calculateSky, nextBodyRise } from '@orangely/sky-engine/internal/domain/astronomy';
 import {
   aboveHorizon,
   findSkyObject,
@@ -42,7 +42,7 @@ import { explorationReducer, initialExploration, presentedWeather, type Panel } 
 import { fetchWeatherForDate } from './services/openMeteo';
 import { renderingWeather } from './domain/weather';
 import { weatherSourceLabel } from './lib/weatherText';
-import { isDeviceLocation, PRESETS } from './lib/locations';
+import { isDeviceLocation, PRESETS, receivedLocation } from './lib/locations';
 import {
   arrivalStart,
   centeredPattern,
@@ -57,6 +57,8 @@ import {
   parseExploration,
   savePreferences,
   ZOOM_STEP,
+  type CameraView,
+  type Exploration,
   type LayerSettings,
   type Preferences,
 } from './lib/persistence';
@@ -65,9 +67,21 @@ import type { ExplorerMomentHandoff } from './lib/skyCreatorDraft';
 import { currentLanguage, resolveLocale, setLanguage, useI18n, type LanguageSetting } from './i18n';
 import { objectName, placeLabel } from './i18n/names';
 
+/** Where an exploration was left, so the visitor can come back to it. Kept in memory only. */
+export interface ExplorerSession {
+  exploration: Exploration;
+  /** The clock was following real time, so it resumes at the time of return. */
+  following: boolean;
+}
+export interface ExplorerHandle {
+  session: () => ExplorerSession;
+}
 export interface AppProps {
   initialLocation?: LocationInfo;
   initialTime?: Date;
+  /** Resumes an earlier visit; it takes precedence over the initial place and time and the link. */
+  session?: ExplorerSession;
+  handle?: Ref<ExplorerHandle>;
   weatherLoader?: typeof fetchWeatherForDate;
   diagnostics?: boolean;
   onCreate?: (moment?: ExplorerMomentHandoff) => void;
@@ -76,6 +90,8 @@ export interface AppProps {
 export default function App({
   initialLocation,
   initialTime,
+  session,
+  handle,
   weatherLoader = fetchWeatherForDate,
   diagnostics = false,
   onCreate,
@@ -84,11 +100,30 @@ export default function App({
   useDesktopTooltips();
   const i18n = useI18n();
   const { m } = i18n;
-  const [launch] = useState(() => ({
-    preferences: loadPreferences(),
-    shared:
-      initialTime || initialLocation ? { value: null, notice: null } : parseExploration(window.location.hash),
-  }));
+  const [launch] = useState(() => {
+    const preferences = loadPreferences();
+    if (session) {
+      const { exploration, following } = session;
+      return {
+        preferences,
+        shared: { value: exploration, notice: null },
+        location: exploration.location,
+        time: following ? undefined : new Date(exploration.instant),
+      };
+    }
+    const shared =
+      initialTime || initialLocation ? { value: null, notice: null } : parseExploration(window.location.hash);
+    return {
+      preferences,
+      shared,
+      location:
+        initialLocation ??
+        (shared.value ? receivedLocation(shared.value.location) : undefined) ??
+        preferences.value.recent[0] ??
+        PRESETS[0],
+      time: initialTime ?? (shared.value ? new Date(shared.value.instant) : undefined),
+    };
+  });
   const [preferences, setPreferences] = useState<Preferences>(() => launch.preferences.value);
   const latestPreferences = useRef(preferences);
   const languageChoice = useRef(0);
@@ -96,10 +131,7 @@ export default function App({
     initialExploration(launch.shared.value, launch.shared.notice || launch.preferences.notice),
   );
   const { panel, selectedId, focusedId, custom, customWeather, clearSky, immersive, notice } = state;
-  const simulation = useSimulation(
-    initialLocation ?? launch.shared.value?.location ?? launch.preferences.value.recent[0] ?? PRESETS[0],
-    initialTime ?? (launch.shared.value ? new Date(launch.shared.value.instant) : undefined),
-  );
+  const simulation = useSimulation(launch.location, launch.time);
   const {
     location,
     setLocation,
@@ -113,6 +145,7 @@ export default function App({
     setSpeed,
     sky,
     dayBounds,
+    tonight,
     stars,
     retryStars,
   } = simulation;
@@ -324,6 +357,22 @@ export default function App({
       setNotice({ code: 'rise-failed' });
     }
   };
+  /** What is on screen, apart from anything selected in it. */
+  const explorationAt = (camera: CameraView): Exploration => ({
+    version: 1,
+    location,
+    instant: simTime.toISOString(),
+    camera,
+    layers,
+    custom: custom ? customWeather : null,
+    clearSky,
+  });
+  useImperativeHandle(handle, () => ({
+    session: () => ({
+      exploration: { ...explorationAt(view.get()), ...(focusedId ? { focus: focusedId } : {}) },
+      following,
+    }),
+  }));
   const share = (initialStyle?: 'moon') => {
     setPlaying(false);
     const camera = view.get();
@@ -341,13 +390,7 @@ export default function App({
     shareDialog.current?.open({
       initialStyle,
       exploration: {
-        version: 1,
-        location,
-        instant: simTime.toISOString(),
-        camera,
-        layers,
-        custom: custom ? customWeather : null,
-        clearSky,
+        ...explorationAt(camera),
         ...(centered ? { focus: centered.id } : {}),
         ...(subjectId ? { subject: subjectId } : {}),
       },
@@ -719,6 +762,7 @@ export default function App({
           timeZone={location.timezone}
           bounds={dayBounds}
           events={sky.events}
+          tonight={tonight}
           playing={playing}
           following={following}
           speed={speed}

@@ -1,8 +1,11 @@
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import rows from '../src/data/stars.json';
-import { calculateSky } from '../src/domain/astronomy';
-import { buildPreparedSkyChartSnapshot, type SkyChartSnapshot } from '../src/domain/skyChartSnapshot';
-import { loadStarCatalog, type CatalogRow } from '../src/domain/stars';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
+import {
+  buildPreparedSkyChartSnapshot,
+  type SkyChartSnapshot,
+} from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
+import { loadStarCatalog, type CatalogRow } from '@orangely/sky-engine/internal/domain/stars';
 import { prepareSkyChartSnapshotRequest } from '../src/services/skyChartSnapshot';
 import {
   SKY_CHART_ARTWORK_SIZE,

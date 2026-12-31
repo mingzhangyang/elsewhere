@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import MemorialTimeForm, { type MemorialTimeFields } from './MemorialTimeForm';
 import { currentLanguage, setLanguage, useI18n, useI18nNamespace, type CreatorMessages } from '../i18n';
 import type { MemorialTime } from '../lib/memorialTime';
-import type { SkyChartSnapshot } from '../domain/skyChartSnapshot';
+import type { SkyChartSnapshot } from '@orangely/sky-engine/internal/domain/skyChartSnapshot';
 import type { SkyArtwork } from '../lib/skyArtwork';
 import type { SkyArtworkPng, SkyArtworkExportCoordinator } from '../lib/skyArtworkExport';
 import type { SkyArtworkShareCapability } from '../lib/skyArtworkDelivery';

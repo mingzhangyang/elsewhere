@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSky, nextBodyRise } from '../src/domain/astronomy';
+import { calculateSky, nextBodyRise } from '@orangely/sky-engine/internal/domain/astronomy';
 import {
   angularDiameter,
   findSkyObject,

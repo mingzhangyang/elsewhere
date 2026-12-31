@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { calculateSky } from '../src/domain/astronomy';
+import { calculateSky } from '@orangely/sky-engine/internal/domain/astronomy';
 import { defaultWeatherValues } from '../src/domain/weather';
 import { loadLanguage, loadNamespace } from '../src/i18n';
-import { PRESETS } from '../src/lib/locations';
+import { PRESETS, receivedLocation } from '../src/lib/locations';
 import type { MomentSnapshot } from '../src/lib/moment';
 import { moonCardText } from '../src/moment/moonCard';
 import { moonCardWidth } from '../src/moment/moonCardLayout';
@@ -65,6 +65,17 @@ describe('Moon keepsake text', () => {
     expect(text.title).toBe(moment.postcard.devicePlace);
     expect(text.credit).toContain('Observer view');
     expect(Object.values(text).join(' ')).not.toMatch(/Private address|Private country|40\.7128|-74\.006/);
+  });
+
+  it("does not claim the sender's position from a link as the visitor's own", async () => {
+    const [i18n, moment] = await Promise.all([loadLanguage('en'), loadNamespace('moment', 'en')]);
+    const received: MomentSnapshot = {
+      ...snapshot,
+      location: receivedLocation({ ...location, source: 'device' }),
+    };
+    const text = moonCardText(received, DEFAULT_MOON_SETTINGS, i18n, 'example.test', moment);
+    expect(text.title).toBe('Shared location');
+    expect(Object.values(text).join(' ')).not.toMatch(/40\.7128|-74\.006/);
   });
 });
 

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { parseExploration } from '../../src/lib/persistence';
 
 /** SM3-C uses imaginary event details; presets provide coordinates, not a real person's history. */
 async function selectCity(page: import('@playwright/test').Page, name: string) {
@@ -202,6 +203,47 @@ test('back to sky restores the shared URL, UTC, location and camera', async ({ p
   await expect.poll(() => new URL(page.url()).hash).toBe(originalHash);
   await expect(page.getByRole('heading', { name: 'New York', exact: true })).toBeVisible();
   await expect(page.getByRole('img', { name: /Facing S, 180 degrees/ })).toBeVisible();
+});
+
+test('leaving for the creator and coming back resumes the explored sky', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: /Change location/ }).click();
+  await page.getByRole('option', { name: /Tokyo/ }).click();
+  await page.getByRole('button', { name: 'Change date and time' }).click();
+  await page.getByLabel('Date', { exact: true }).fill('1999-08-11');
+  await page.getByLabel('Local time', { exact: true }).fill('21:15');
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  const canvas = page.locator('.stage canvas').first();
+  await canvas.focus();
+  for (let i = 0; i < 3; i++) await canvas.press('Shift+ArrowRight');
+  const link = async () => {
+    await page.getByRole('button', { name: 'Share this sky' }).click();
+    const value = await page.getByRole('textbox', { name: 'Sky link' }).inputValue();
+    await page.getByRole('button', { name: 'Close sharing' }).click();
+    return parseExploration(new URL(value).hash).value;
+  };
+  const explored = await link();
+  expect(explored).toMatchObject({ location: { id: 'tokyo' }, instant: '1999-08-11T12:15:00.000Z' });
+  expect(explored!.camera.heading).toBeGreaterThan(5);
+  const expectResumed = async () => {
+    await expect(page.locator('#selected-time')).toContainText('1999');
+    const resumed = await link();
+    expect(resumed).toMatchObject({ location: explored!.location, instant: explored!.instant });
+    expect(resumed!.camera.heading).toBeCloseTo(explored!.camera.heading, 3);
+    expect(resumed!.camera.altitude).toBeCloseTo(explored!.camera.altitude, 3);
+  };
+
+  await page.getByRole('link', { name: 'Make my sky' }).click();
+  await expect(page.getByRole('heading', { name: 'The sky remembers' })).toBeVisible();
+  await page.getByRole('button', { name: 'Back to the sky' }).click();
+  await expectResumed();
+  // The moment explored stays out of the address.
+  expect(new URL(page.url()).hash).toBe('');
+
+  await page.getByRole('link', { name: 'Make my sky' }).click();
+  await expect(page.getByRole('heading', { name: 'The sky remembers' })).toBeVisible();
+  await page.goBack();
+  await expectResumed();
 });
 
 test('explorer and share dialog hand off the current moment into #create', async ({ page }) => {

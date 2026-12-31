@@ -1,4 +1,4 @@
-import { projectSkyChart, type SkyChartPoint } from './skyChartProjection';
+import { projectSkyChart, type SkyChartPoint } from '@orangely/sky-engine/internal/domain/skyChartProjection';
 
 type Ray = [east: number, up: number, north: number];
 const RAD = Math.PI / 180;

@@ -1,9 +1,19 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { LocationInfo } from '../types';
-import { calculateDailyEvents, calculateSky } from '../domain/astronomy';
-import { starCatalogLoaded } from '../domain/stars';
+import {
+  calculateDailyEvents,
+  calculateSky,
+  nextCivilDusk,
+} from '@orangely/sky-engine/internal/domain/astronomy';
+import { starCatalogLoaded } from '@orangely/sky-engine/internal/domain/stars';
 import { loadStars } from '../services/starCatalog';
-import { civilDayStart, getZonedParts, localDayBounds, MAX_INSTANT, MIN_INSTANT } from '../domain/time';
+import {
+  civilDayStart,
+  getZonedParts,
+  localDayBounds,
+  MAX_INSTANT,
+  MIN_INSTANT,
+} from '@orangely/sky-engine/internal/domain/time';
 
 export function useSimulation(initialLocation: LocationInfo, initialTime?: Date) {
   const [location, setLocation] = useState(initialLocation);
@@ -57,6 +67,13 @@ export function useSimulation(initialLocation: LocationInfo, initialTime?: Date)
     () => localDayBounds(eventDate, location.timezone),
     [eventDate, location.timezone],
   );
+  // Searched from noon, not taken from the day's events: at high latitudes the evening's dusk can fall
+  // past midnight, and the first dusk of the date then ends the evening before.
+  const tonight = useMemo(
+    () =>
+      nextCivilDusk(location, events.solarNoon ?? new Date(dayBounds.start.getTime() + 12 * 60 * 60 * 1000)),
+    [location, events, dayBounds],
+  );
   useEffect(() => {
     if (!playing) return;
     lastTick.current = performance.now();
@@ -107,6 +124,7 @@ export function useSimulation(initialLocation: LocationInfo, initialTime?: Date)
     localParts,
     sky,
     dayBounds,
+    tonight,
     stars,
     retryStars,
   };

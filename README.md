@@ -2,7 +2,7 @@
 
 Explore a calculated sky from any place and time. Elsewhere combines a quiet, responsive interface with Sun, Moon and planet ephemerides, a 5,070-star catalog, and a weather-driven illustrative atmosphere.
 
-The planned refactor is complete, and CI passes on GitHub Actions. The remaining release gates, such as deployment, physical devices and screen readers, are in [docs/RELEASE.md](docs/RELEASE.md).
+Elsewhere is live at [elsewhere.orangely.xyz](https://elsewhere.orangely.xyz). The remaining release gates, such as physical devices and screen readers, are in [docs/RELEASE.md](docs/RELEASE.md).
 
 The interface is in English and Simplified Chinese. The [roadmap](ROADMAP.md) sets out what comes next: shareable sky moments, horizon scenery and a viewing planner. Earlier plans and reviews are in the [archive](docs/archive/README.md).
 
@@ -52,17 +52,18 @@ The responsive shell keeps a separate time dock and one inspector. The renderer 
 
 ## Architecture
 
-| Area                            | Responsibility                                                                                                                                                                                           |
-| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `src/domain`                    | Platform-independent calculations: astronomy, stars, time zones, star visibility, weather sample selection. Imports nothing from the app, network or renderer (enforced by `tests/architecture.test.ts`) |
-| `src/services`                  | Open-Meteo weather and place-search clients, response validation, cancellation, cache and provenance                                                                                                     |
-| `src/lib`                       | Application state: exploration reducer, visibility reasons, preferences and share links, locations, network failure classification                                                                       |
-| `src/i18n`                      | Typed message catalogs (`en.ts` is the source, `zh-Hans.ts` matches its shape), each its own chunk; locale detection, Intl formatters, display names for objects and places                              |
-| `src/hooks`                     | Simulation clock and data subscriptions                                                                                                                                                                  |
-| `src/renderer`                  | Camera input, the rigid star sphere and its shader, retained celestial layers, atmosphere, particles, scheduling and resource ownership                                                                  |
-| `src/moment`                    | Keepsake images (phase 3 prototype, loaded on demand): projection, the illustrated painting (sky, clouds, landscape), horizon silhouettes and the postcard layout                                        |
-| `src/components`, `src/App.tsx` | Accessible exploration controls and presentation; App wires state to components                                                                                                                          |
-| `src/dev`, `tests`, `scripts`   | Development fixtures, qualification checks and asset tooling                                                                                                                                             |
+| Area                            | Responsibility                                                                                                                                                                                                                                                                                                                       |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `packages/sky-engine`           | The Sky Engine SDK, used by the app and released on its own: astronomy, stars, time zones, star visibility, sky charts, and the illustrated painting. Imports nothing from the app, React or Three.js (enforced by tests). See its [README](packages/sky-engine/README.md) and [architecture notes](docs/sky-engine/ARCHITECTURE.md) |
+| `src/domain`                    | The app's own platform-independent calculations: weather sample selection and the view footprint on the sky map. Imports nothing from the app, network or renderer (enforced by `tests/architecture.test.ts`)                                                                                                                        |
+| `src/services`                  | Open-Meteo weather and place-search clients, response validation, cancellation, cache and provenance                                                                                                                                                                                                                                 |
+| `src/lib`                       | Application state: exploration reducer, visibility reasons, preferences and share links, locations, network failure classification                                                                                                                                                                                                   |
+| `src/i18n`                      | Typed message catalogs (`en.ts` is the source, `zh-Hans.ts` matches its shape), each its own chunk; locale detection, Intl formatters, display names for objects and places                                                                                                                                                          |
+| `src/hooks`                     | Simulation clock and data subscriptions                                                                                                                                                                                                                                                                                              |
+| `src/renderer`                  | Camera input, the rigid star sphere and its shader, retained celestial layers, atmosphere, particles, scheduling and resource ownership                                                                                                                                                                                              |
+| `src/moment`                    | Keepsake images and star charts, loaded on demand: postcard, Moon card and chart layout, and the landscape artwork; the painting itself is in the Sky Engine                                                                                                                                                                         |
+| `src/components`, `src/App.tsx` | Accessible exploration controls and presentation; App wires state to components                                                                                                                                                                                                                                                      |
+| `src/dev`, `tests`, `scripts`   | Development fixtures, qualification checks and asset tooling                                                                                                                                                                                                                                                                         |
 
 ## Scope and sources
 
@@ -77,7 +78,7 @@ Supported instants span 1900–2100 UTC. This is educational visualization: the 
 
 ## Deployment
 
-Cloudflare Workers serves the built site as static assets at `https://elsewhere.orangely.xyz`. Cloudflare's Git integration builds and deploys every push to `main`; `wrangler.jsonc` holds the configuration and `public/_headers` the cache rules. After a deployment, `npm run check:deployment` checks the live site. Setup, qualification, cache updates and rollback are in [docs/RELEASE.md](docs/RELEASE.md).
+Cloudflare Workers serves the built site as static assets at `https://elsewhere.orangely.xyz`. Cloudflare's Git integration builds and deploys every push to `main`; `wrangler.jsonc` holds the configuration and `public/_headers` the security headers and cache rules. After a deployment, `npm run check:deployment` checks the live site. Setup, qualification, cache updates and rollback are in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Licence
 

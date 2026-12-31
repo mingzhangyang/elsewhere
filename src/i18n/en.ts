@@ -1,5 +1,5 @@
 import type { BodyId, MoonPhaseKey, NetworkFailure, WeatherSource } from '../types';
-import type { PatternId } from '../domain/stars';
+import type { PatternId } from '@orangely/sky-engine/internal/domain/stars';
 import type { Visibility } from '../lib/exploration';
 import type { NetworkService } from '../lib/networkErrors';
 import { formatters } from './format';
@@ -73,6 +73,11 @@ const en = {
   device: {
     name: 'Your location',
     country: 'Device coordinates · sea-level estimate',
+  },
+  /** A device position from someone's link: it is not where this visitor is. */
+  sharedDevice: {
+    name: 'Shared location',
+    country: 'Coordinates from a link · sea-level estimate',
   },
   /** Compass points, clockwise from north. */
   directions: ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'],
@@ -174,6 +179,7 @@ const en = {
       'Offline caching could not be enabled. This open sky remains usable; reloading offline may require a connection.',
     'preferences-not-saved': 'Changes are active, but this browser could not save your preferences.',
     'preferences-unreadable': 'Saved settings could not be read. Default settings are active.',
+    'saved-place-unreadable': 'A saved place could not be read and was left out.',
     'invalid-link': 'This sky link is invalid or unsupported. A fresh exploration is open.',
     'no-rise': 'No rise was found within the supported dates. Try another place or date.',
     'rise-failed': 'This rise could not be calculated. Choose another date or place.',
