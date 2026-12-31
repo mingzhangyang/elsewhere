@@ -20,7 +20,7 @@
   background: #86a4c0;
 }
 .share-dialog .dialog-heading {
-  padding: 22px 28px 20px;
+  padding: 18px 16px 16px 28px;
   border-bottom: 1px solid var(--line);
   background: #101c2b;
 }
@@ -39,34 +39,39 @@
 .share-image-panel {
   background: linear-gradient(145deg, #13223880, #09152466);
 }
-.share-section-kicker {
-  margin: 0 0 16px;
-  color: #a9bcd2;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-}
 .share-link-panel h3,
-.share-image-title,
 .share-image-panel .moment-image h3 {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   color: #f0f3f9;
-  font-family: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
-  font-size: 21px;
+  font-family: var(--font-display);
+  font-size: 20px;
   font-weight: 600;
   line-height: 1.4;
 }
+.share-link-block,
+.share-creator-handoff {
+  margin-top: 24px;
+  padding-top: 22px;
+  border-top: 1px solid var(--line);
+}
+.share-link-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+.share-link-row .secondary-button {
+  flex: 0 0 auto;
+}
 .share-description {
-  margin: 0;
-  color: #bacadd;
-  font-size: var(--text-md);
-  line-height: 1.75;
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.65;
 }
 .share-field {
   display: block;
+  flex: 1 1 auto;
   min-width: 0;
-  margin: 24px 0 12px;
   color: var(--text-soft);
   font-size: var(--text-md);
 }
@@ -74,13 +79,15 @@
   display: block;
   width: 100%;
   min-width: 0;
+  min-height: 44px;
   margin-top: 8px;
-  padding: 12px;
+  padding: 10px 12px;
+  color: var(--text-dim);
   font-size: var(--text-sm);
   text-overflow: ellipsis;
 }
 .share-location-settings {
-  margin-top: 22px;
+  margin-top: 16px;
 }
 .share-location-settings .privacy-note {
   margin: 0 0 12px;
@@ -98,55 +105,21 @@
   align-items: center;
   gap: 10px;
   min-height: 44px;
-  color: #d4e0ec;
+  color: var(--text-soft);
   font-size: var(--text-md);
-}
-.share-precise input,
-.moment-clear-sky input {
-  flex: 0 0 auto;
-  width: 20px;
-  height: 20px;
-  accent-color: var(--gold);
-}
-.share-image-controls {
-  margin-top: 26px;
-  padding-top: 24px;
-  border-top: 1px solid var(--line);
 }
 .share-image-controls:empty {
   min-height: 1px;
-}
-.share-creator-handoff {
-  margin-top: 22px;
-  padding-top: 18px;
-  border-top: 1px solid var(--line);
 }
 .share-creator-handoff p {
   margin: 0 0 10px;
   font-size: var(--text-sm);
   line-height: 1.5;
 }
-.share-link-panel .moment-options {
-  grid-template-columns: minmax(0, 1fr);
-}
 .share-image-panel .moment-image {
   margin: 0;
   padding: 0;
   border: 0;
-}
-.moment-clear-sky {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  margin: 4px 0 14px;
-  padding: 8px 10px;
-  border: 1px solid var(--gold-edge);
-  border-radius: 10px;
-  background: var(--gold-wash);
-  color: var(--text);
-  font-size: var(--text-md);
-  line-height: 1.45;
 }
 .moment-preview-slot {
   position: relative;
@@ -155,7 +128,7 @@
   aspect-ratio: 4 / 5;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 12px;
   background: radial-gradient(ellipse at 45% 35%, #314b6b, transparent 64%), #091322;
 }
 .moment-preview-slot::before {
@@ -176,6 +149,7 @@
   display: block;
   width: 100%;
   height: 100%;
+  padding: 14px;
   object-fit: contain;
   transition:
     opacity 350ms ease,
@@ -252,19 +226,25 @@
 }
 .moment-options {
   display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  gap: 12px;
-  margin: 16px 0 12px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  margin: 0 0 14px;
 }
-.moment-options > .segmented {
+.moment-option {
   min-width: 0;
+}
+.moment-option-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--muted);
+  font-size: var(--text-sm);
 }
 .moment-options .segmented.four {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .moment-options .segmented button {
   min-width: 0;
-  padding-inline: 6px;
+  padding-inline: 4px;
 }
 .moment-actions {
   display: flex;
@@ -273,7 +253,7 @@
   min-height: 44px;
   margin-top: 12px;
 }
-.moment-actions .secondary-button {
+.moment-actions :is(.primary-button, .secondary-button) {
   flex: 1;
   text-decoration: none;
 }
@@ -294,12 +274,6 @@
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3Cpath d='M12 15V3'/%3E%3C/svg%3E") center / contain no-repeat;
   mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4'/%3E%3Cpath d='m7 10 5 5 5-5'/%3E%3Cpath d='M12 15V3'/%3E%3C/svg%3E") center / contain no-repeat;
 }
-.share-link-panel .moment-actions a.secondary-button {
-  border-color: #dfc39c80;
-  background: var(--gold);
-  color: #17202c;
-  font-weight: 600;
-}
 @media (max-width: 959px) {
   .share-layout {
     grid-template-columns: minmax(0, 1fr);
@@ -317,26 +291,19 @@
     max-height: calc(100dvh - 24px);
   }
   .share-dialog .dialog-heading {
-    padding: 20px;
+    padding: 14px 8px 12px 20px;
   }
   .share-link-panel,
   .share-image-panel {
-    padding: 22px 20px;
+    padding: 20px;
   }
-  .moment-options {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.moment-options .moment-types {
-  grid-column: 1 / -1;
 }
 .moment-options .segmented.moment-types {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .moment-options .segmented.five {
-  grid-column: 1 / -1;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  /* Five names of very different lengths share the row by what each one needs. */
+  grid-template-columns: repeat(5, auto);
 }
 .moment-options .segmented.moment-types button {
   white-space: nowrap;
@@ -346,8 +313,7 @@
   cursor: not-allowed;
 }
 .moment-style-note {
-  grid-column: 1 / -1;
-  margin: -4px 0 0;
+  margin: -6px 0 0;
   color: var(--muted);
   font-size: var(--text-sm);
 }
@@ -357,11 +323,22 @@
   align-items: center;
   gap: 8px;
   min-height: 44px;
+  color: var(--text-soft);
   font-size: var(--text-sm);
 }
 .moment-field select {
   min-width: 0;
   max-width: 100%;
   min-height: 44px;
+  padding: 10px 32px 10px 12px;
   flex: 1 1 100%;
+}
+/* A tick and its words stay on one line, however the words wrap. */
+.moment-check {
+  flex-wrap: nowrap;
+  gap: 10px;
+  line-height: 1.5;
+}
+.moment-check + .moment-check {
+  margin-top: -14px;
 }

@@ -119,7 +119,7 @@ function createTerrain(seed: number): Terrain {
     const cap = EYE + z * (0.035 + 0.06 * warp);
     if (height > cap) height = cap + (height - cap) * 0.3;
     // Lower crests join the peaks into one range.
-    height = Math.max(height, step(9.5, 12.6, z) * (1.5 + 2.3 * ridge ** 1.2 + 0.3 * (crag - 0.45)));
+    height = Math.max(height, step(9.5, 12.6, z) * (1.75 + 2.7 * ridge ** 1.15 + 0.5 * (crag - 0.45)));
     for (const { x: px, z: pz, h, w, arms, turn, keen } of peaks) {
       const ox = x - px + warp * 0.5,
         oz = (z - pz) * 0.9,
@@ -130,10 +130,9 @@ function createTerrain(seed: number): Terrain {
       const edge = Math.abs(Math.cos(((Math.atan2(oz, ox) + turn) * arms) / 2 + away * (ridge - 0.5) * 1.6));
       const d = away * (1 + keen * (1 - 2 * edge));
       const broken = 0.5 + 0.44 * ridge + 0.42 * crag;
-      height = Math.max(
-        height,
-        0.26 + h * 1.08 * (Math.exp(-1.18 * Math.max(0, d)) - 0.075) * lerp(1, broken, step(0, 0.4, d)),
-      );
+      // Broad shoulders under the summit, then a long foot.
+      const flank = 0.68 * Math.max(0, 1 - 0.6 * Math.max(0, d)) + 0.32 * Math.exp(-1.18 * Math.max(0, d));
+      height = Math.max(height, 0.26 + h * 1.04 * (flank - 0.03) * lerp(1, broken, step(0, 0.4, d)));
     }
     const shore = width * (0.8 + 0.7 * (mottle(x * 0.9 + 9, z * 0.9 + 3) - 0.3));
     const basin = step(shore + 0.4, shore - 0.16, away / (0.55 + 0.13 * z)) * step(1.2, 2.2, z);
@@ -156,10 +155,11 @@ export function paintMountains(scene: LandScene, haze: Rgb, far: Rgb) {
   const cols = Math.max(240, Math.min(660, Math.round(width * 0.55)));
   const px = width / cols;
   const rows = Math.ceil(Math.min(ground + 6 * unit, 1.05 * width) / px);
-  // A shallow strip of ground takes in more of the range, a deep one looks further down.
-  const spread = Math.max(0.62, Math.min(0.92, (0.3 * cols) / rows));
+  // A shallow strip of ground takes in more of the range and stops at the lake; a deep one looks
+  // further down, to the near shore.
+  const spread = Math.max(0.62, Math.min(0.84, (0.3 * cols) / rows));
   const focal = cols / 2 / spread;
-  const lift = Math.max(0.56, Math.min(1.15, (0.78 * rows) / (0.7 * focal)));
+  const lift = Math.max(0.7, Math.min(1.15, (0.78 * rows) / (0.7 * focal)));
 
   // March every column outward. `lines` holds the distances, closer together near the viewer.
   const lines: number[] = [];
@@ -205,7 +205,7 @@ export function paintMountains(scene: LandScene, haze: Rgb, far: Rgb) {
   const meadowPaint = paint(paints.near, 0.42, 0.1);
   const wood = paint(paints.forest, 0.4, 0.14);
   const white = paint('#fbfcff', 0.24, 0.62);
-  const snowline = { spring: 1.35, summer: 1.95, autumn: 1.65, winter: 0.2 }[season];
+  const snowline = { spring: 1.5, summer: 2.3, autumn: 1.9, winter: 0.2 }[season];
   const air = mix(far, haze, 0.42);
   const sheen = mix(palette.glow, palette.cloudLight, 0.4);
 
@@ -414,6 +414,60 @@ export function paintMountains(scene: LandScene, haze: Rgb, far: Rgb) {
     }
 
   mist(ctx, horizonY + rows * px * 0.4, width, haze, 0.1 + 0.14 * (1 - day), 60 * unit);
+
+  // Where the picture ends before the lake, wooded foothills stand in front of the range instead,
+  // the nearer ones lower and darker, with the damp air of the valley lying between them.
+  const shallow = step(0.34, 0.27, rows / cols);
+  if (shallow > 0) {
+    const wild = seededRandom(seed + 331);
+    const rise = noise1(seed + 47);
+    [
+      { at: 0.62, swell: 0.34, tall: 15, veil: 0.44 },
+      { at: 0.78, swell: 0.26, tall: 24, veil: 0.14 },
+    ].forEach(({ at, swell, tall, veil }, layer) => {
+      const crestAt = (x: number) =>
+        horizonY +
+        ground *
+          (at +
+            swell *
+              ((rise((x / width) * 2.3 + layer * 19 + 3) - 0.5) * 1.5 +
+                (rise((x / width) * 7 + layer * 31) - 0.5) * 0.5));
+      const cover = mix(shadeOf(lit(paints.forest), 0.34), air, veil);
+      const slope = ctx.createLinearGradient(
+        0,
+        horizonY + ground * (at - swell),
+        0,
+        horizonY + ground * (at + 0.22),
+      );
+      slope.addColorStop(0, css(cover, shallow));
+      slope.addColorStop(1, css(mix(cover, mix(haze, air, 0.5), 0.26), shallow));
+      ctx.beginPath();
+      ctx.moveTo(-10, height + 10);
+      for (let x = -10; x <= width + 10; x += 8) ctx.lineTo(x, crestAt(x));
+      ctx.lineTo(width + 10, height + 10);
+      ctx.closePath();
+      ctx.fillStyle = slope;
+      ctx.fill();
+      ctx.save();
+      ctx.globalAlpha *= shallow;
+      // Firs in loose ranks down the slope, the farthest first.
+      const tones = distantTrees(firs, air, veil),
+        warm = distantTrees(trees, air, veil);
+      for (let rank = 0; rank < 5; rank++)
+        for (let x = -20 + wild() * 14; x < width + 20; x += tall * unit * (0.22 + wild() * 0.4)) {
+          const h = tall * unit * (0.62 + wild() * 0.62) * (1 + rank * 0.12);
+          const y = crestAt(x) + (rank * 0.62 + wild() * 0.4) * tall * unit;
+          // Clearings: stands of trees with turf between them.
+          const stand = rise((x / width) * 5 + rank * 1.7 + layer * 11);
+          const leafy = wild() < (season === 'autumn' ? 0.16 : 0.08);
+          if (rank > 0 && stand < 0.36) continue;
+          if (leafy) crown(ctx, x, y, h * 0.75, 'round', warm, plants, wild);
+          else crown(ctx, x, y, h, 'fir', tones, plants, wild);
+        }
+      ctx.restore();
+      mist(ctx, horizonY + ground * (at + 0.1), width, haze, 0.16 * shallow, 30 * unit);
+    });
+  }
 
   if (ground < 150 * unit) return;
   const roll = noise1(seed + 37);

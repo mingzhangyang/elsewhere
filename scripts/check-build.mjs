@@ -15,8 +15,7 @@ const listeners = new Map(),
     ['elsewhere-old', new Map()],
   ]);
 const origin = 'http://localhost:4173';
-let offline = false,
-  diskFull = false;
+let offline = false;
 const fetchLocal = async (request) => {
   if (offline) throw new TypeError('Offline');
   const url = new URL(typeof request === 'string' ? request : request.url);
@@ -36,7 +35,6 @@ const caches = {
     const store = stores.get(key);
     return {
       put: async (request, response) => {
-        if (diskFull) throw new DOMException('Quota exceeded', 'QuotaExceededError');
         store.set(request.url, { request, response });
       },
       match: async (req) => {
@@ -124,38 +122,9 @@ for (const path of paths.filter((p) => /\.(js|css|jpg)$/.test(p))) {
     `Offline asset differs: ${path}`,
   );
 }
-// Painted landscapes are stored when first used, and link previews not at all.
-const landscapes = paths.filter((path) => path.endsWith('.webp'));
-assert(landscapes.length, 'The build must contain the painted landscapes');
-const requestLandscape = async (path) => {
-  let stored;
-  reply = undefined;
-  listeners.get('fetch')({
-    request: new Request(`${origin}/assets/${path}`),
-    respondWith: (p) => {
-      reply = p;
-    },
-    waitUntil: (p) => {
-      stored = p;
-    },
-  });
-  assert(reply, `Missing landscape handler: ${path}`);
-  const body = Buffer.from(await (await reply).arrayBuffer());
-  await stored;
-  assert.deepEqual(body, await readFile('dist/assets/' + path), `Landscape differs: ${path}`);
-};
-for (const path of landscapes) {
-  assert.equal(await shell.match(`${origin}/assets/${path}`), undefined, `Precached landscape: ${path}`);
-}
-await assert.rejects(requestLandscape(landscapes[0]), /Offline/);
-offline = false;
-diskFull = true;
-await requestLandscape(landscapes[0]);
-diskFull = false;
-await requestLandscape(landscapes[0]);
-offline = true;
-await requestLandscape(landscapes[0]);
-
+// The app paints every landscape itself, offline too: artwork would be a download it cannot rely on.
+assert(!paths.some((path) => path.endsWith('.webp')), 'The build must not contain landscape artwork');
+// Link previews are not stored.
 const preview = (await readFile('dist/index.html', 'utf8')).match(
   /property="og:image" content="https:\/\/[^/"]+\/([^"]+)"/,
 )?.[1];
@@ -178,5 +147,5 @@ for (const request of [
   assert.equal(reply, undefined, `Service worker must not intercept ${request.method} ${request.url}`);
 }
 console.log(
-  'Offline assets with Vary: Origin, landscapes stored on use, navigation fallback, and API exclusion passed.',
+  'Offline assets with Vary: Origin, no landscape downloads, navigation fallback, and API exclusion passed.',
 );

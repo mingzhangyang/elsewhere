@@ -59,7 +59,12 @@ export function skyHeight(aspect: number): number {
 }
 
 /** CJK/fullwidth tokenization, compiled once rather than per line. U+3000–303F lies within U+2E80–9FFF. */
-const WRAP_TOKENS = /[\u2e80-\u9fff\uff00-\uffef]|[^\s\u2e80-\u9fff\uff00-\uffef]+|\s+/g;
+const CLOSING = '\u3001\u3002\u300b\u300d\u300f\u3011\uff01\uff09\uff0c\uff1a\uff1b\uff1f\u201d\u2019';
+const WRAP_TOKENS = new RegExp(
+  // A closing mark stays with the character before it: no line may begin with one.
+  `[\\u2e80-\\u9fff\\uff00-\\uffef][${CLOSING}]*|[^\\s\\u2e80-\\u9fff\\uff00-\\uffef]+[${CLOSING}]*|\\s+`,
+  'g',
+);
 
 /** Splits text into lines no wider than `width`, between words or, in Chinese, between characters. */
 export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): string[] {
@@ -77,13 +82,31 @@ export function wrap(ctx: CanvasRenderingContext2D, text: string, width: number)
   return lines;
 }
 
-interface TextLine {
-  text: string;
+/** The face of the place name, as in the dialogs that lead to the image. */
+export const DISPLAY_FONT = 'Georgia, "Songti SC", "Noto Serif CJK SC", serif';
+
+interface TextStyle {
   size: number;
   weight: number;
   colour: string;
-  gap: number;
+  /** Baseline to baseline, in font sizes. */
+  leading?: number;
+  font?: string;
 }
+
+const INK = '#1d2433',
+  SOFT = '#4a5468',
+  FAINT = '#6b7385',
+  CLEAR = '#335b73';
+const NAME: TextStyle = { size: 62, weight: 600, colour: INK, leading: 1.18, font: DISPLAY_FONT };
+const COUNTRY: TextStyle = { size: 25, weight: 500, colour: SOFT };
+const WHEN: TextStyle = { size: 28, weight: 600, colour: INK };
+const BADGE: TextStyle = { size: 22, weight: 600, colour: CLEAR };
+const FACT: TextStyle = { size: 25, weight: 500, colour: INK, leading: 1.42 };
+const NOTE: TextStyle = { size: 18, weight: 400, colour: SOFT, leading: 1.5 };
+const CREDIT: TextStyle = { size: 18, weight: 400, colour: FAINT, leading: 1.5 };
+/** Between two facts: half of it on each side of the rule that parts them. */
+const FACT_GAP = 56;
 
 export function drawPostcard({
   snapshot,
@@ -115,78 +138,110 @@ export function drawPostcard({
       : subject
         ? m.patterns[subject.id]
         : undefined;
-  const ink = '#1d2433',
-    soft = '#4a5468',
-    faint = '#6b7385';
-  const line = (text: string, size = 26, weight = 500, colour = ink, gap = 8): TextLine => ({
-    text,
-    size,
-    weight,
-    colour,
-    gap,
-  });
-  const lines: TextLine[] = [
-    line(place.name, 56, 700),
-    ...(place.country ? [line(place.country, 26, 500, soft, 14)] : []),
-    line(
-      copy.when({
-        date: m.f.date(instant, zone),
-        time: m.f.time(instant, zone),
-        zone: m.f.zone(zone, instant),
-      }) + (style !== 'realistic' ? ` · ${copy.illustration}` : ''),
-      28,
-      600,
-      ink,
-      22,
-    ),
-    ...(snapshot.provenance.kind === 'clear' ? [line(copy.clearSkyBadge, 25, 700, '#335b73', 16)] : []),
-    line(
-      subjectName
-        ? copy.subject({ name: subjectName, direction, degrees: heading })
-        : copy.facing({ direction, degrees: heading }),
-    ),
-    line(
-      copy.moon({
-        phase: m.phases[sky.moon.phase],
-        illumination: sky.moon.illumination * 100,
-        up: sky.moon.visible,
-      }),
-    ),
-    line(
-      snapshot.provenance.kind === 'none'
-        ? copy.noWeather
-        : copy.conditions({
-            condition: weatherDescription(snapshot.weather.weatherCode, m),
-            cloud: snapshot.weather.cloudCover,
-          }),
-      26,
-      500,
-      ink,
-      22,
-    ),
-    line(
-      copy.sentences([
-        copy.provenance(snapshot.provenance),
-        copy.method({ illustrated: style !== 'realistic' }),
-        ...(style === 'illustrated' && painting === 'nocturne' ? [copy.nocturneMethod] : []),
-      ]),
-      20,
-      400,
-      soft,
-      10,
-    ),
-    line(copy.attribution, 19, 400, faint, 0),
+  const when =
+    copy.when({
+      date: m.f.date(instant, zone),
+      time: m.f.time(instant, zone),
+      zone: m.f.zone(zone, instant),
+    }) + (style !== 'realistic' ? ` · ${copy.illustration}` : '');
+  // Where to look, the Moon and the weather, side by side under the place and time.
+  const facts = [
+    subjectName
+      ? copy.subject({ name: subjectName, direction, degrees: heading })
+      : copy.facing({ direction, degrees: heading }),
+    copy.moon({
+      phase: m.phases[sky.moon.phase],
+      illumination: sky.moon.illumination * 100,
+      up: sky.moon.visible,
+    }),
+    snapshot.provenance.kind === 'none'
+      ? copy.noWeather
+      : copy.conditions({
+          condition: weatherDescription(snapshot.weather.weatherCode, m),
+          cloud: snapshot.weather.cloudCover,
+        }),
   ];
+  const note = copy.sentences([
+    copy.provenance(snapshot.provenance),
+    copy.method({ illustrated: style !== 'realistic' }),
+    ...(style === 'illustrated' && painting === 'nocturne' ? [copy.nocturneMethod] : []),
+  ]);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   let ctx = canvas.getContext('2d')!;
-  const laidOut = lines.map((line) => {
-    ctx.font = `${line.weight} ${line.size}px ${FONT}`;
-    return { ...line, rows: wrap(ctx, line.text, width - PAD * 2) };
-  });
-  const panelH =
-    PAD * 2 + laidOut.reduce((sum, line) => sum + line.rows.length * line.size * 1.3 + line.gap, 0) + 28;
-  canvas.height = Math.ceil(skyH + panelH);
+  const inner = width - PAD * 2;
+  // The panel is laid out once to size it, then painted from the same list.
+  const marks: ((c: CanvasRenderingContext2D, top: number) => void)[] = [];
+  let panelY = PAD;
+  const fontOf = ({ weight, size, font = FONT }: TextStyle) => `${weight} ${size}px ${font}`;
+  const write = (text: string, type: TextStyle, x: number, from: number, wide: number) => {
+    ctx.font = fontOf(type);
+    const rows = wrap(ctx, text, wide);
+    const pitch = type.size * (type.leading ?? 1.35);
+    marks.push((c, top) => {
+      c.font = fontOf(type);
+      c.fillStyle = type.colour;
+      rows.forEach((row, i) => c.fillText(row, x, top + from + i * pitch));
+    });
+    return rows.length * pitch;
+  };
+  const rule = (x0: number, y0: number, x1: number, y1: number) =>
+    marks.push((c, top) => {
+      c.strokeStyle = 'rgba(39,48,92,.24)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.moveTo(x0, top + y0);
+      c.lineTo(x1, top + y1);
+      c.stroke();
+    });
+  // The clear-sky badge stands at the right of the name, or under the time beside a long name.
+  const badge = snapshot.provenance.kind === 'clear' ? copy.clearSkyBadge : '';
+  ctx.font = fontOf(BADGE);
+  const badgeW = badge ? ctx.measureText(badge).width + 40 : 0;
+  const badgeH = 44;
+  ctx.font = fontOf(NAME);
+  const beside = !!badge && ctx.measureText(place.name).width + badgeW + 32 <= inner;
+  const drawBadge = (x: number, from: number) =>
+    marks.push((c, top) => {
+      c.strokeStyle = 'rgba(51,91,115,.55)';
+      c.lineWidth = 1.5;
+      c.beginPath();
+      c.roundRect(x, top + from, badgeW, badgeH, badgeH / 2);
+      c.stroke();
+      c.font = fontOf(BADGE);
+      c.fillStyle = BADGE.colour;
+      c.fillText(badge, x + 20, top + from + (badgeH - BADGE.size) / 2);
+    });
+  if (beside) drawBadge(width - PAD - badgeW, panelY + 10);
+  panelY += write(place.name, NAME, PAD, panelY, inner) + 2;
+  if (place.country) panelY += write(place.country, COUNTRY, PAD, panelY, inner) + 14;
+  panelY += write(when, WHEN, PAD, panelY, inner);
+  if (badge && !beside) {
+    drawBadge(PAD, panelY + 12);
+    panelY += badgeH + 12;
+  }
+  panelY += 26;
+  rule(PAD, panelY, width - PAD, panelY);
+  panelY += 26;
+  // On one line where they fit, sharing the space left over; otherwise wrapped in equal columns.
+  ctx.font = fontOf(FACT);
+  const natural = facts.map((fact) => Math.ceil(ctx.measureText(fact).width) + 1);
+  const room = inner - FACT_GAP * (facts.length - 1);
+  const spare = room - natural.reduce((sum, wide) => sum + wide, 0);
+  const factW = natural.map((wide) => (spare >= 0 ? wide + spare / facts.length : room / facts.length));
+  const factX = (i: number) => PAD + factW.slice(0, i).reduce((x, wide) => x + wide + FACT_GAP, 0);
+  const factH = Math.max(...facts.map((fact, i) => write(fact, FACT, factX(i), panelY, factW[i])));
+  for (let i = 1; i < facts.length; i++)
+    rule(factX(i) - FACT_GAP / 2, panelY, factX(i) - FACT_GAP / 2, panelY + factH - 6);
+  panelY += factH + 22;
+  rule(PAD, panelY, width - PAD, panelY);
+  panelY += 26;
+  panelY += write(note, NOTE, PAD, panelY, inner) + 8;
+  ctx.font = `600 18px ${FONT}`;
+  const siteW = ctx.measureText(site).width;
+  // The credit leaves room for the site's address at the end of its last line.
+  panelY += write(copy.attribution, CREDIT, PAD, panelY, inner - siteW - 32);
+  canvas.height = Math.ceil(skyH + panelY + PAD - 8);
   ctx = canvas.getContext('2d')!;
 
   // The sky.
@@ -294,22 +349,13 @@ export function drawPostcard({
   ctx.fillStyle = PAPER;
   ctx.fillRect(0, skyH, width, canvas.height - skyH);
   if (painted) paintFinish(ctx, 0, skyH, width, canvas.height - skyH, 7, false);
-  let y = skyH + PAD;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
-  for (const line of laidOut) {
-    ctx.font = `${line.weight} ${line.size}px ${FONT}`;
-    ctx.fillStyle = line.colour;
-    for (const row of line.rows) {
-      ctx.fillText(row, PAD, y);
-      y += line.size * 1.3;
-    }
-    y += line.gap;
-  }
+  for (const mark of marks) mark(ctx, skyH);
   ctx.font = `600 18px ${FONT}`;
-  ctx.fillStyle = faint;
+  ctx.fillStyle = FAINT;
   ctx.textAlign = 'right';
-  ctx.fillText(site, width - PAD, canvas.height - PAD + 4);
+  ctx.fillText(site, width - PAD, skyH + panelY - CREDIT.size * (CREDIT.leading ?? 1));
   return canvas;
 }
 

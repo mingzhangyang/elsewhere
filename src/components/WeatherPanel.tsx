@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { Cloud, Eye, RotateCcw, Thermometer, Wind } from 'lucide-react';
 import type { WeatherSelection, WeatherValues } from '../types';
 import { weatherDescription, weatherIssueText, weatherSourceLabel } from '../lib/weatherText';
@@ -35,9 +36,12 @@ export default function WeatherPanel({
           {m.atmosphere.custom}
         </button>
       </div>
-      <div className="source-detail">
-        <span className={`status-dot ${custom || !source ? 'amber' : ''}`} />
-        {custom ? m.atmosphere.custom : weatherSourceLabel(selection, m)}
+      <div className="weather-headline">
+        <p className="weather-description">{weatherDescription(source?.weatherCode ?? null, m)}</p>
+        <div className="source-detail">
+          <span className={`status-dot ${custom || !source ? 'amber' : ''}`} />
+          {custom ? m.atmosphere.custom : weatherSourceLabel(selection, m)}
+        </div>
       </div>
       {!custom && selection.issue && (
         <p className="form-status" role="status">
@@ -79,7 +83,7 @@ export default function WeatherPanel({
           <span>{w.visibility}</span>
         </div>
       </div>
-      {custom ? (
+      {custom && (
         <div className="weather-sliders">
           <WeatherSlider
             label={w.cloudCover}
@@ -141,18 +145,12 @@ export default function WeatherPanel({
             onChange={onField}
           />
         </div>
-      ) : (
-        <button className="secondary-button full" onClick={onRefresh}>
-          <RotateCcw size={15} />
-          {w.refresh}
-        </button>
       )}
-      <p className="weather-description">{weatherDescription(source?.weatherCode ?? null, m)}</p>
-      <p className="muted">
+      <p className="weather-note">
         {w.humidityPressure({ humidity: metric(source?.humidity), pressure: metric(source?.pressure) })}
       </p>
       {!custom && selection.sampledAt !== undefined && (
-        <p className="muted">
+        <p className="weather-note">
           {w.sample({
             sampled: m.f.time(new Date(selection.sampledAt), timeZone),
             fetchedDate: m.f.date(new Date(selection.fetchedAt!), timeZone),
@@ -160,9 +158,14 @@ export default function WeatherPanel({
           })}
         </p>
       )}
-      {custom && (
+      {custom ? (
         <button className="text-button" onClick={() => onMode(false)}>
           {w.returnToData}
+        </button>
+      ) : (
+        <button className="secondary-button full weather-refresh" onClick={onRefresh}>
+          <RotateCcw size={15} />
+          {w.refresh}
         </button>
       )}
     </>
@@ -198,6 +201,7 @@ function WeatherSlider({
         </b>
       </span>
       <input
+        style={{ '--fill': `${((value - min) / (max - min)) * 100}%` } as CSSProperties}
         aria-label={label}
         aria-valuetext={`${shown} ${unit}`}
         type="range"

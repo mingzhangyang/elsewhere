@@ -181,8 +181,9 @@ Paints the illustration into the top-left `width × height` region of an existin
 (`RenderContext2D`: a `CanvasRenderingContext2D` or an `OffscreenCanvasRenderingContext2D`) without
 owning the canvas size, resetting state or loading resources. `IllustrationPanelOptions`:
 `style` and `landscape` (validated like `renderIllustration`'s), `landscapeArt` (a `RenderImage`),
-`text`, `font`, `paintFinish` (default `true`), `patterns`, `milkyWay`. Errors: `INVALID_INPUT` for an
-unknown style or landscape.
+`text`, `font`, `paintFinish` (default `true`), `patterns`, `milkyWay`. Without `landscapeArt` the
+mountains and the headland by the sea are painted from the seed of the place. Errors:
+`INVALID_INPUT` for an unknown style or landscape.
 
 #### `renderSkyChart(canvas, scene, options?): SkyChartSnapshot`
 

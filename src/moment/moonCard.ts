@@ -5,7 +5,7 @@ import { labelFontReady } from '../renderer/labelFont';
 import { PAPER } from '@orangely/sky-engine/internal/moment/paintFinish';
 import { moonCardWidth } from './moonCardLayout';
 import { drawMoonPortrait, type MoonPortraitSettings } from './moonPortrait';
-import { FONT, wrap } from './postcard';
+import { DISPLAY_FONT, FONT, wrap } from './postcard';
 
 /** Text describes the frozen observer/time, never the live clock or exact device coordinates. */
 export function moonCardText(
@@ -81,14 +81,14 @@ export async function drawMoonCard({
     soft = '#4a5468',
     faint = '#6b7385';
   const lines = [
-    { text: text.title, size: 48, weight: 700, colour: ink, gap: 8 },
+    { text: text.title, size: 50, weight: 600, colour: ink, gap: 8, font: DISPLAY_FONT },
     { text: text.when, size: 26, weight: 500, colour: soft, gap: 18 },
     { text: text.phase, size: 32, weight: 700, colour: ink, gap: 8 },
     { text: text.facts, size: 26, weight: 500, colour: ink, gap: 16 },
     { text: text.credit, size: 20, weight: 400, colour: faint, gap: 8 },
     { text: text.site, size: 18, weight: 600, colour: faint, gap: 0 },
   ].map((line) => {
-    ctx.font = `${line.weight} ${line.size}px ${FONT}`;
+    ctx.font = `${line.weight} ${line.size}px ${line.font ?? FONT}`;
     return { ...line, rows: wrap(ctx, line.text, WIDTH - PAD * 2) };
   });
   const panelHeight =
@@ -127,7 +127,7 @@ export async function drawMoonCard({
   ctx.textBaseline = 'top';
   let y = PAD;
   for (const line of lines) {
-    ctx.font = `${line.weight} ${line.size}px ${FONT}`;
+    ctx.font = `${line.weight} ${line.size}px ${line.font ?? FONT}`;
     ctx.fillStyle = line.colour;
     for (const row of line.rows) {
       ctx.fillText(row, PAD, y, WIDTH - PAD * 2);

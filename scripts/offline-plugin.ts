@@ -7,8 +7,6 @@ import type { Plugin } from 'vite';
 const HOST_ONLY = new Set(['_headers', '_redirects']);
 /** For link previews in other apps; no page of this one shows it. */
 const LINK_PREVIEW = 'og-image.jpg';
-/** Painted landscapes, more than half of all bytes: stored when an image first uses one, not on install. */
-const ON_DEMAND = /^assets\/.*\.webp$/;
 
 /** Build-owned cache manifest: never cache weather requests or shared coordinates. */
 export function offlinePlugin(): Plugin {
@@ -34,22 +32,12 @@ export function offlinePlugin(): Plugin {
       }
       await walk(directory);
       files.sort();
-      const shell = files.filter((file) => file !== LINK_PREVIEW && !ON_DEMAND.test(file));
-      const onDemand = files.filter((file) => ON_DEMAND.test(file));
+      const shell = files.filter((file) => file !== LINK_PREVIEW);
       const source = `const BASE=new URL(${JSON.stringify(base)},self.location).pathname;
 const FILES=${JSON.stringify(shell)}.map(p=>new URL(p,self.registration.scope).href);
-const ON_DEMAND=${JSON.stringify(onDemand)}.map(p=>new URL(p,self.registration.scope).href);
 // A navigation cannot be answered with a redirected response, and hosts may redirect /index.html to /
 // (Cloudflare does). Store a plain copy under the same URL-only request identity.
 const plain=async r=>r.redirected?new Response(await r.blob(),{status:r.status,statusText:r.statusText,headers:r.headers}):r;
-const storeOnUse=async(event,url)=>{
- const cache=await caches.open(CACHE),stored=await cache.match(url);
- if(stored)return stored;
- const response=await fetch(event.request);
- // A full disk must not cost the visitor the image.
- if(response.ok)event.waitUntil(cache.put(new Request(url),response.clone()).catch(()=>{}));
- return response;
-};
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>Promise.all(FILES.map(async url=>{
  const request=new Request(url),response=await fetch(request);
  if(!response.ok)throw new TypeError('Precache failed: '+url);
@@ -65,7 +53,6 @@ self.addEventListener('fetch',event=>{
  // Manifest assets have one build-owned representation. Match the same URL-only
  // request used by addAll, regardless of the caller's Origin or other headers.
  if(FILES.includes(url.href))event.respondWith(caches.open(CACHE).then(async c=>(await c.match(url.href))||fetch(event.request)));
- else if(ON_DEMAND.includes(url.href))event.respondWith(storeOnUse(event,url.href));
 });
 `;
       // Worker-only changes also need a separate cache while the old worker is active.

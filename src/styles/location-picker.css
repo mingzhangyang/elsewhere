@@ -5,7 +5,7 @@
   gap: 12px;
   border: 1px solid var(--line);
   background: var(--control-surface);
-  border-radius: 10px;
+  border-radius: var(--radius-control);
   padding: 9px 14px;
   min-height: 48px;
   text-align: left;
@@ -61,10 +61,10 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 0 22px 14px;
+  margin: 4px 20px 12px;
   padding: 12px 14px;
   border: 1px solid #91aed750;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: #080f1a;
   color: #a8c1dc;
 }
@@ -84,7 +84,7 @@
 .place-actions {
   display: flex;
   gap: 8px;
-  margin: 0 22px 20px;
+  margin: 0 20px 20px;
 }
 .place-actions button {
   flex: 1;
@@ -93,7 +93,7 @@
   justify-content: center;
   gap: 7px;
   border: 1px solid var(--line);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
   background: var(--raised);
   padding: 10px;
   min-height: 44px;
@@ -101,13 +101,13 @@
 }
 .place-dialog > .eyebrow,
 .place-dialog > .form-status {
-  margin-left: 24px;
-  margin-right: 24px;
+  margin-left: 20px;
+  margin-right: 20px;
 }
 .place-options {
   max-height: 410px;
   overflow: auto;
-  padding: 0 12px;
+  padding: 0 8px;
 }
 .place-options button {
   width: 100%;

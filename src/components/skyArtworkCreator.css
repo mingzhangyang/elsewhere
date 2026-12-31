@@ -43,8 +43,9 @@
   min-height: 44px;
   padding: 8px 12px;
   border: 1px solid #9bb1d64b;
-  border-radius: 12px;
+  border-radius: var(--radius-control);
   background: #111e31c2;
+  font-size: var(--text-sm);
   color: #e8efff;
 }
 
@@ -56,7 +57,7 @@
 
 .creator-hero h1 {
   margin: 0 0 12px;
-  font-family: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
+  font-family: var(--font-display);
   font-size: clamp(30px, 3.8vw, 50px);
   letter-spacing: -0.045em;
 }
@@ -115,8 +116,9 @@
 .creator-preview h2,
 .creator-customization h2 {
   margin: 0 0 18px;
-  font-size: 19px;
-  font-weight: 550;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .creator-art-frame {
@@ -124,7 +126,7 @@
   aspect-ratio: 4 / 5;
   position: relative;
   border: 1px solid #f1cfa840;
-  border-radius: 9px;
+  border-radius: 12px;
   overflow: hidden;
   background:
     radial-gradient(ellipse at 50% 37%, #4c3d63, transparent 56%), linear-gradient(145deg, #121e3b, #111425);
@@ -140,13 +142,47 @@
   position: absolute;
   inset: 0;
   display: grid;
-  place-content: center;
-  padding: 28px;
+  align-content: end;
+  justify-items: center;
+  padding: 0 28px 13%;
   margin: 0;
   color: #e6d9df;
-  font-family: Georgia, 'Songti SC', serif;
+  font-family: var(--font-display);
   line-height: 1.8;
   text-align: center;
+}
+
+/* An empty chart: the horizon circle, two rings of altitude and a handful of sparks, no real star. */
+.creator-art-placeholder::before {
+  content: '';
+  position: absolute;
+  top: 9%;
+  left: 14%;
+  width: 72%;
+  aspect-ratio: 1;
+  border: 1px solid #f1cfa866;
+  border-radius: 50%;
+  background:
+    radial-gradient(2px 2px at 30% 27%, #f7e6c8, transparent),
+    radial-gradient(1.5px 1.5px at 63% 18%, #d7e2f5, transparent),
+    radial-gradient(2.5px 2.5px at 71% 44%, #f7e6c8, transparent),
+    radial-gradient(1.5px 1.5px at 44% 58%, #d7e2f5, transparent),
+    radial-gradient(1.5px 1.5px at 20% 60%, #d7e2f5, transparent),
+    radial-gradient(2px 2px at 57% 79%, #d7e2f5, transparent),
+    radial-gradient(1.5px 1.5px at 80% 68%, #f7e6c8, transparent),
+    radial-gradient(
+      circle closest-side at center,
+      transparent 0 32.8%,
+      #f1cfa82e 33% 33.4%,
+      transparent 33.6%
+    ),
+    radial-gradient(
+      circle closest-side at center,
+      transparent 0 65.8%,
+      #f1cfa82e 66% 66.4%,
+      transparent 66.6%
+    ),
+    radial-gradient(circle, #54467080, #1a254400 72%);
 }
 
 .creator-status {
@@ -188,7 +224,7 @@
   min-height: 46px;
   padding: 11px 12px;
   border: 1px solid #aabdd74a;
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: #142238;
   color: #f1f5fc;
   resize: vertical;
@@ -219,8 +255,6 @@
 
 .creator-theme-option input {
   flex: 0 0 auto;
-  width: 18px;
-  height: 18px;
 }
 
 .creator-theme-swatch {

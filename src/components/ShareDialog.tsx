@@ -1,5 +1,5 @@
 import { forwardRef, lazy, Suspense, useImperativeHandle, useMemo, useRef, useState } from 'react';
-import { Check, Share2, Sparkles, X } from 'lucide-react';
+import { Check, Link2, Sparkles, X } from 'lucide-react';
 import type { AppNotice } from '../types';
 import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture, SkyCaptureOptions } from '../renderer/createSkyRenderer';
@@ -158,46 +158,50 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
           </div>
           <div className="share-layout">
             <section className="share-link-panel" aria-label={moment.share.field}>
-              <p className="share-description">
-                {moment.postcard.sentences([
-                  moment.share.includes({ focus: subjectName, customWeather: includesCustomWeather }),
-                  ...(subjectName ? [moment.share.arrival({ subject: subjectName })] : []),
-                ])}
-              </p>
-              <label className="share-field">
-                {moment.share.field}
-                <input ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
-              </label>
-              <button className="primary-button full" onClick={copy}>
-                {copied ? <Check size={17} /> : <Share2 size={17} />}
-                {copied ? moment.share.copied : moment.share.copy}
-              </button>
-              {device && shared && (
-                <div className="share-location-settings">
-                  <p className="privacy-note">
-                    {precise
-                      ? moment.share.device({
-                          latitude: shared.location.latitude,
-                          longitude: shared.location.longitude,
-                          received,
-                        })
-                      : moment.share.deviceRounded({
-                          latitude: shared.location.latitude,
-                          longitude: shared.location.longitude,
-                          received,
-                        })}
-                  </p>
-                  <label className="share-precise">
-                    <input
-                      type="checkbox"
-                      checked={precise}
-                      onChange={(event) => setPrecise(event.target.checked)}
-                    />
-                    {received ? moment.share.preciseReceived : moment.share.precise}
-                  </label>
-                </div>
-              )}
               <div ref={setControlsTarget} className="share-image-controls" />
+              <div className="share-link-block">
+                <div className="share-link-row">
+                  <label className="share-field">
+                    <span>{moment.share.field}</span>
+                    <input ref={input} readOnly value={link} onFocus={(e) => e.target.select()} />
+                  </label>
+                  <button className="secondary-button" onClick={copy}>
+                    {copied ? <Check size={17} /> : <Link2 size={17} />}
+                    {copied ? moment.share.copied : moment.share.copy}
+                  </button>
+                </div>
+                <p className="share-description">
+                  {moment.postcard.sentences([
+                    moment.share.includes({ focus: subjectName, customWeather: includesCustomWeather }),
+                    ...(subjectName ? [moment.share.arrival({ subject: subjectName })] : []),
+                  ])}
+                </p>
+                {device && shared && (
+                  <div className="share-location-settings">
+                    <p className="privacy-note">
+                      {precise
+                        ? moment.share.device({
+                            latitude: shared.location.latitude,
+                            longitude: shared.location.longitude,
+                            received,
+                          })
+                        : moment.share.deviceRounded({
+                            latitude: shared.location.latitude,
+                            longitude: shared.location.longitude,
+                            received,
+                          })}
+                    </p>
+                    <label className="share-precise">
+                      <input
+                        type="checkbox"
+                        checked={precise}
+                        onChange={(event) => setPrecise(event.target.checked)}
+                      />
+                      {received ? moment.share.preciseReceived : moment.share.precise}
+                    </label>
+                  </div>
+                )}
+              </div>
               {onCreateStarMap && (
                 <div className="share-creator-handoff">
                   <p className="muted">{moment.share.starMapNote}</p>
