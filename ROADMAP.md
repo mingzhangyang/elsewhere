@@ -17,7 +17,7 @@ Build in this order:
 6. **Will I see it?** A planner for the next few nights, together with a red night theme and the installable web app, for use outdoors.
 7. **Two skies side by side.**
 
-The [birth-sky and commemorative star-map implementation plan](docs/SKY-MOMENTS-PLAN.md) (in Chinese) details the Sky moments work as SM0–SM6. SM0–SM4 deliver a free PNG trial that can be released independently after its quality and user checks; artwork links (SM5) and further output formats (SM6) follow evidence from use. Implementation is pending.
+The [birth-sky and commemorative star-map implementation plan](docs/SKY-MOMENTS-PLAN.md) (in Chinese) details the Sky moments work as SM0–SM6. SM0–SM4 deliver a free PNG trial that can be released independently after its quality and user checks; artwork links (SM5) and further output formats (SM6) follow evidence from use. SM1–SM3 are live at `#create`; SM4's physical-device checks and user trial are open, and SM5 has not started.
 
 Phone pointing, real terrain horizons and a general light theme are deferred, and the cartoon style is for exported images only; see [Deferred](#deferred).
 
@@ -81,7 +81,7 @@ Sizes are relative (S, M, L) for one developer and are planning guides, not comm
 - The service worker no longer precaches `_headers`, which Cloudflare does not serve, and stores plain copies of redirected responses, because Cloudflare redirects `/index.html` to `/`. Without that change, the app did not open offline on Cloudflare's runtime at all.
 - `npm run check:deployment` checks the live site after each deployment.
 
-Still to do: the dashboard setup, the first deployment, required status checks on `main` (Cloudflare deploys whatever reaches it), and one rehearsed rollback. Static asset requests are not Worker invocations; run Worker code only on routes that need it (link previews later), and check the free-plan limits before phase 4.
+Done since: the dashboard setup, the first deployment (November 15, 2026), and required status checks on `main` (Cloudflare deploys whatever reaches it). Still to do: one rehearsed rollback. Static asset requests are not Worker invocations; run Worker code only on routes that need it (link previews later), and check the free-plan limits before phase 4.
 
 **Weather on the free tier.** Keep every Open-Meteo request in the visitor's browser. Routing them through the Worker would put every visitor's requests on Cloudflare's addresses and against one set of free-tier limits. Keep the attribution that the app and `public/credits.html` already show (CC BY 4.0), and add it to exported images.
 

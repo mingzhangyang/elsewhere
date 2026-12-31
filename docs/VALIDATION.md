@@ -110,7 +110,7 @@ Checked with Wrangler 4.156.0's local runtime serving `dist/` with `wrangler.jso
 
 - **Headers.** `/` and `/sw.js` return `Cache-Control: no-cache`; hashed files under `/assets/`, including the now-bundled Moon map, return `public, max-age=31536000, immutable`; other files keep Cloudflare's revalidating default. `/_headers` returns 404.
 - **Redirects.** Cloudflare answers `/index.html` and `/credits.html` with 307 redirects to `/` and `/credits`. With the previous service worker, every offline navigation in Chromium failed (`net::ERR_FAILED`): it cached the redirected responses, and a navigation cannot be answered with one. The service worker now stores plain copies; offline, `/`, a shared-link URL, `/credits.html` and `/credits` all open, and the sky renders with no page errors. `scripts/check-build.mjs` simulates the redirects and asserts this.
-- **Smoke check.** `npm run check:deployment` passed against the local runtime. It has not yet run against the production origin.
+- **Smoke check.** `npm run check:deployment` passed against the local runtime. For the production origin, see the next section.
 
 ### Production (November 15)
 

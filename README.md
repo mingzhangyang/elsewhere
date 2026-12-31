@@ -2,7 +2,7 @@
 
 Explore a calculated sky from any place and time. Elsewhere combines a quiet, responsive interface with Sun, Moon and planet ephemerides, a 5,070-star catalog, and a weather-driven illustrative atmosphere.
 
-The planned refactor is complete, and CI passes on GitHub Actions. The remaining release gates, such as deployment, physical devices and screen readers, are in [docs/RELEASE.md](docs/RELEASE.md).
+Elsewhere is live at [elsewhere.orangely.xyz](https://elsewhere.orangely.xyz). The remaining release gates, such as physical devices and screen readers, are in [docs/RELEASE.md](docs/RELEASE.md).
 
 The interface is in English and Simplified Chinese. The [roadmap](ROADMAP.md) sets out what comes next: shareable sky moments, horizon scenery and a viewing planner. Earlier plans and reviews are in the [archive](docs/archive/README.md).
 
@@ -78,7 +78,7 @@ Supported instants span 1900–2100 UTC. This is educational visualization: the 
 
 ## Deployment
 
-Cloudflare Workers serves the built site as static assets at `https://elsewhere.orangely.xyz`. Cloudflare's Git integration builds and deploys every push to `main`; `wrangler.jsonc` holds the configuration and `public/_headers` the cache rules. After a deployment, `npm run check:deployment` checks the live site. Setup, qualification, cache updates and rollback are in [docs/RELEASE.md](docs/RELEASE.md).
+Cloudflare Workers serves the built site as static assets at `https://elsewhere.orangely.xyz`. Cloudflare's Git integration builds and deploys every push to `main`; `wrangler.jsonc` holds the configuration and `public/_headers` the security headers and cache rules. After a deployment, `npm run check:deployment` checks the live site. Setup, qualification, cache updates and rollback are in [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Licence
 

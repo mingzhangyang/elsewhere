@@ -1,6 +1,6 @@
 # Sky Moments SM3-C — Creator and Explorer Handoff
 
-Status: **implementation proposed in SM3-C PR, awaiting automated verification and SM4 physical device testing**. No editable artwork links, storage account or new #sky= protocol. This document describes the implementation contract, not an SM4 acceptance.
+Status: **live; automated checks pass in CI, SM4 physical device testing is open**. No editable artwork links, storage account or new #sky= protocol. This document describes the implementation contract, not an SM4 acceptance.
 
 ## Entry and deployment
 
