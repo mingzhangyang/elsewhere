@@ -116,10 +116,10 @@ export async function fetchWeatherForDate(
   try {
     const timeout = AbortSignal.timeout(12000);
     const signal = options.signal ? AbortSignal.any([options.signal, timeout]) : timeout;
-    const response = await fetch(
-      `https://${archive ? 'archive-api' : 'api'}.open-meteo.com/v1/${archive ? 'archive' : 'forecast'}?${params}`,
-      { signal },
-    );
+    const endpoint = archive
+      ? 'https://archive-api.open-meteo.com/v1/archive'
+      : 'https://api.open-meteo.com/v1/forecast';
+    const response = await fetch(`${endpoint}?${params}`, { signal });
     const payload: unknown = await response.json();
     const data = record(payload);
     if (!response.ok) {
