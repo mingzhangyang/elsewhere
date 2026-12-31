@@ -4,12 +4,28 @@ export function isDeviceLocation(place: LocationInfo): boolean {
   return place.source === 'device' || place.id === 'device-location';
 }
 
+const OWN_ID = 'coordinates:';
+const SHARED_ID = 'shared-coordinates:';
+
+/**
+ * A device position that arrived in a link. It stays as private as any device position (rounded when
+ * shared, kept out of recent places and star maps) but is the sender's, not this visitor's.
+ */
+export function isSharedDeviceLocation(place: LocationInfo): boolean {
+  return isDeviceLocation(place) && place.id.startsWith(SHARED_ID);
+}
+
+/** Marks a link's device position as the sender's. The id carries it, so a saved place keeps it. */
+export function receivedLocation(place: LocationInfo): LocationInfo {
+  return isDeviceLocation(place) ? normalizeLocation({ ...place, id: SHARED_ID, source: 'device' }) : place;
+}
+
 /** Migrate legacy device IDs while retaining their privacy classification. */
 export function normalizeLocation(place: LocationInfo): LocationInfo {
   return isDeviceLocation(place)
     ? {
         ...place,
-        id: `coordinates:${place.latitude},${place.longitude},${place.elevation}`,
+        id: `${isSharedDeviceLocation(place) ? SHARED_ID : OWN_ID}${place.latitude},${place.longitude},${place.elevation}`,
         source: 'device',
       }
     : place;

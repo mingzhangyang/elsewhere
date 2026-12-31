@@ -228,6 +228,10 @@ const zh: Messages = {
     name: '你的位置',
     country: '设备坐标 · 按海平面估算',
   },
+  sharedDevice: {
+    name: '分享的位置',
+    country: '来自链接的坐标 · 按海平面估算',
+  },
   directions: ['北', '东北', '东', '东南', '南', '西南', '西', '西北'],
   facing: ({ direction, degrees }) => `朝向${direction}，${degrees} 度`,
   minimap: {
@@ -305,6 +309,7 @@ const zh: Messages = {
     'offline-unavailable': '无法启用离线缓存。当前页面仍可正常使用，但离线重新加载可能需要网络连接。',
     'preferences-not-saved': '更改已生效，但此浏览器无法保存你的偏好设置。',
     'preferences-unreadable': '无法读取已保存的设置，已改用默认设置。',
+    'saved-place-unreadable': '有一个已保存的地点无法读取，已略过。',
     'invalid-link': '这个星空链接无效或不受支持，已为你打开新的探索。',
     'no-rise': '在支持的日期范围内找不到下一次升起。请换个地点或日期。',
     'rise-failed': '无法计算这次升起。请换个日期或地点。',

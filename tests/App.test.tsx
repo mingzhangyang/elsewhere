@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { createRef } from 'react';
 import { expect, it, vi } from 'vitest';
-import App from '../src/App';
+import App, { type ExplorerHandle } from '../src/App';
 import { explorationUrl, loadPreferences, parseExploration, savePreferences } from '../src/lib/persistence';
-import { PRESETS } from '../src/lib/locations';
+import { normalizeLocation, PRESETS } from '../src/lib/locations';
 
 it('saves two device positions independently and keeps their sharing disclosure', async () => {
   const positions = [
@@ -98,6 +99,101 @@ it('opens shared places without overwriting the remembered city', () => {
   } finally {
     window.location.hash = originalHash;
   }
+});
+
+it("names a device position from a link as the sender's, not the visitor's own", async () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
+  const sender = normalizeLocation({ ...PRESETS[2], id: 'device-location', name: 'Your location' });
+  window.location.hash = new URL(
+    explorationUrl({
+      version: 1,
+      location: sender,
+      instant: '2026-11-12T12:00:00.000Z',
+      camera: { heading: 0, altitude: 18, fov: 66 },
+      layers: loadPreferences().value.layers,
+      custom: null,
+    }),
+  ).hash;
+  try {
+    const visit = render(<App />);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Shared location');
+    expect(screen.queryByText(/Your location/)).not.toBeInTheDocument();
+
+    // It is still private: passed on at city level unless chosen otherwise.
+    fireEvent.click(screen.getByRole('button', { name: 'Share this sky' }));
+    expect(screen.getByText(/^The shared location is rounded to about 10 km/)).toBeVisible();
+    expect(screen.getByRole('checkbox', { name: 'Share the exact location' })).not.toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Close sharing' }));
+
+    // Saved, it is remembered as someone else's.
+    fireEvent.click(screen.getByRole('button', { name: /Change location/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save current place' }));
+    visit.unmount();
+    window.location.hash = '';
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Change location/ }));
+    expect(screen.getByRole('option', { name: /Shared location/ })).toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /Your location/ })).not.toBeInTheDocument();
+  } finally {
+    window.location.hash = '';
+  }
+});
+
+it('resumes a session with its place, time, view, layers and weather, ahead of the link', () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
+  const { layers } = loadPreferences().value;
+  const link = {
+    version: 1 as const,
+    location: PRESETS[3],
+    instant: '2026-11-12T12:00:00.000Z',
+    camera: { heading: 200, altitude: 30, fov: 50 },
+    layers: { ...layers, lines: true },
+    custom: null,
+  };
+  window.location.hash = new URL(explorationUrl(link)).hash;
+  try {
+    const handle = createRef<ExplorerHandle>();
+    const visit = render(<App handle={handle} />);
+    fireEvent.click(screen.getByRole('button', { name: /Change location/ }));
+    fireEvent.click(screen.getByRole('option', { name: /Tokyo/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Change date and time' }));
+    fireEvent.change(screen.getByLabelText('Date'), { target: { value: '1999-08-11' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Close time editor' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Weather' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Custom simulation' }));
+    fireEvent.change(screen.getByRole('slider', { name: /Cloud cover/ }), { target: { value: '35' } });
+    const session = handle.current!.session();
+    expect(session).toMatchObject({
+      exploration: {
+        ...link,
+        location: PRESETS[2],
+        instant: '1999-08-11T12:00:00.000Z',
+        custom: { cloudCover: 35 },
+      },
+      following: false,
+    });
+
+    visit.unmount();
+    const resumed = createRef<ExplorerHandle>();
+    render(<App session={session} handle={resumed} />);
+    expect(resumed.current!.session()).toEqual(session);
+    expect(screen.getByRole('button', { name: /Change location/ })).toHaveTextContent('Tokyo');
+  } finally {
+    window.location.hash = '';
+  }
+});
+
+it('resumes at the present moment when the session was following real time', () => {
+  vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}')));
+  const handle = createRef<ExplorerHandle>();
+  const visit = render(<App handle={handle} />);
+  const session = handle.current!.session();
+  expect(session.following).toBe(true);
+  visit.unmount();
+  session.exploration.instant = '2026-01-01T00:00:00.000Z';
+  render(<App session={session} handle={handle} />);
+  expect(screen.getByText(/Following real time/)).toBeInTheDocument();
+  expect(Date.now() - Date.parse(handle.current!.session().exploration.instant)).toBeLessThan(60000);
 });
 
 it('prefers an explicitly provided initial location over recent places', () => {

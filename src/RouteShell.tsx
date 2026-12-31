@@ -2,7 +2,7 @@ import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react'
 import { loadNamespace, useI18n } from './i18n';
 import type { MemorialTime } from './lib/memorialTime';
 import type { ExplorerMomentHandoff, SkyCreatorDraft } from './lib/skyCreatorDraft';
-import type { AppProps } from './App';
+import type { AppProps, ExplorerHandle, ExplorerSession } from './App';
 
 // Route props are optional; an absent handoff must not erase dev scenario fixtures.
 // Explicit creator handoffs still override any scenario location/time.
@@ -40,7 +40,13 @@ type CreatorMomentSeed = ExplorerMomentHandoff & { readonly id: number };
 type ExplorerReturn = {
   url: string;
   handoff: ExplorerHandoff | null;
+  entry: number;
 };
+
+// Numbers an explorer's place in the browser history. It starts at the clock so that entries left by
+// an earlier load of the page, whose sessions are gone, are never mistaken for this one's.
+let nextEntry = Date.now();
+const historyEntry = (): number | undefined => window.history.state?.elsewhereEntry;
 
 export function routeForHash(hash: string): Route {
   return hash === '#create' ? 'create' : 'explore';
@@ -55,6 +61,15 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
   const savedDraft = useRef<SkyCreatorDraft | null>(null);
   // Restoring the prior view must not serialize private creator details.
   const priorExplorer = useRef<ExplorerReturn | null>(null);
+  // Each explorer left for the creator, by history entry, so that both Back to the sky and the
+  // browser's Back resume it. History holds only the number; the session never leaves memory.
+  const explorer = useRef<ExplorerHandle>(null);
+  const sessions = useRef(new Map<number, ExplorerSession>());
+  const entry = useRef(historyEntry());
+  const keepSession = useCallback(() => {
+    const session = explorer.current?.session();
+    if (session && entry.current !== undefined) sessions.current.set(entry.current, session);
+  }, []);
   const saveDraft = useCallback((value: SkyCreatorDraft) => {
     savedDraft.current = value;
   }, []);
@@ -62,6 +77,11 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
 
   useEffect(() => {
     const navigate = () => {
+      // One navigation can fire both events; the second finds the entry already current.
+      if (historyEntry() !== entry.current) {
+        keepSession();
+        entry.current = historyEntry();
+      }
       setCreatorSeed(null);
       setRoute(routeForHash(window.location.hash));
       setExplorerVisit((value) => value + 1);
@@ -72,18 +92,23 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
       window.removeEventListener('popstate', navigate);
       window.removeEventListener('hashchange', navigate);
     };
-  }, []);
+  }, [keepSession]);
 
   const openCreator = useCallback(
     (moment?: ExplorerMomentHandoff) => {
       if (window.location.hash !== '#create') {
         const isCreatorExplorer = window.history.state?.elsewhereCreatorExplorer === true;
         const hasSharedLink = window.location.hash.startsWith('#sky=');
+        const left = (entry.current ??= nextEntry++);
+        window.history.replaceState({ ...window.history.state, elsewhereEntry: left }, '');
+        keepSession();
         priorExplorer.current = {
           url: window.location.pathname + window.location.search + window.location.hash,
           handoff: isCreatorExplorer && !hasSharedLink ? handoff : null,
+          entry: left,
         };
         window.history.pushState({ elsewhereCreator: true }, '', '#create');
+        entry.current = undefined;
       }
       setCreatorSeed(
         moment
@@ -96,7 +121,7 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
       );
       setRoute('create');
     },
-    [handoff],
+    [handoff, keepSession],
   );
 
   const openExplorer = useCallback((event?: MemorialTime) => {
@@ -114,7 +139,10 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
     if (!event && previous) {
       returnUrl = previous.url;
     }
-    const nextState = { elsewhereCreatorExplorer: nextHandoff !== null };
+    entry.current = nextEntry++;
+    const session = previous && sessions.current.get(previous.entry);
+    if (session) sessions.current.set(entry.current, session);
+    const nextState = { elsewhereCreatorExplorer: nextHandoff !== null, elsewhereEntry: entry.current };
     window.history.pushState(nextState, '', returnUrl);
     setExplorerVisit((value) => value + 1);
     setRoute('explore');
@@ -146,6 +174,8 @@ export default function RouteShell({ diagnostics = false }: { diagnostics?: bool
           key={activeHandoff ? `creator-${explorerVisit}` : `explorer-${explorerVisit}`}
           initialLocation={activeHandoff?.location}
           initialTime={activeHandoff ? new Date(activeHandoff.utc) : undefined}
+          session={entry.current === undefined ? undefined : sessions.current.get(entry.current)}
+          handle={explorer}
           diagnostics={diagnostics}
           onCreate={openCreator}
           onReturnToCreator={activeHandoff && savedDraft.current ? () => openCreator() : undefined}

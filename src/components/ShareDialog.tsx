@@ -4,7 +4,7 @@ import type { AppNotice } from '../types';
 import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture, SkyCaptureOptions } from '../renderer/createSkyRenderer';
 import { cityLevel, explorationUrl, type Exploration } from '../lib/persistence';
-import { isDeviceLocation } from '../lib/locations';
+import { isDeviceLocation, isSharedDeviceLocation } from '../lib/locations';
 import type { ExplorerMomentHandoff } from '../lib/skyCreatorDraft';
 import { useI18n, useI18nNamespace } from '../i18n';
 import { objectName } from '../i18n/names';
@@ -78,6 +78,7 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
   );
   const location = request?.exploration.location;
   const device = !!location && isDeviceLocation(location);
+  const received = !!location && isSharedDeviceLocation(location);
   // A device location is shared at city level unless the person ticks the box (principle 4).
   const shared = useMemo(
     () =>
@@ -178,10 +179,12 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
                       ? moment.share.device({
                           latitude: shared.location.latitude,
                           longitude: shared.location.longitude,
+                          received,
                         })
                       : moment.share.deviceRounded({
                           latitude: shared.location.latitude,
                           longitude: shared.location.longitude,
+                          received,
                         })}
                   </p>
                   <label className="share-precise">
@@ -190,7 +193,7 @@ const ShareDialog = forwardRef<ShareDialogHandle, Props>(function ShareDialog(
                       checked={precise}
                       onChange={(event) => setPrecise(event.target.checked)}
                     />
-                    {moment.share.precise}
+                    {received ? moment.share.preciseReceived : moment.share.precise}
                   </label>
                 </div>
               )}

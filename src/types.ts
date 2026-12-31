@@ -76,6 +76,7 @@ export type AppNotice = {
     | 'offline-unavailable'
     | 'preferences-not-saved'
     | 'preferences-unreadable'
+    | 'saved-place-unreadable'
     | 'invalid-link'
     | 'no-rise'
     | 'rise-failed'

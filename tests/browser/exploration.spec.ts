@@ -445,6 +445,18 @@ test('keyboard location selection preserves the instant and returns focus', asyn
   await expect(page.getByRole('button', { name: /Change location/ })).toBeFocused();
   await expect(page.getByRole('button', { name: 'Change date and time' })).toContainText('17:00');
 });
+test('a date typed key by key reaches its year', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The order and keys of date segments differ between browsers.');
+  await page.goto('/?scenario=night');
+  await page.getByRole('button', { name: 'Change date and time' }).click();
+  const date = page.getByLabel('Date', { exact: true });
+  await date.focus();
+  // fill() sets the whole value at once; typing goes through every partial date on the way.
+  await page.keyboard.type('01151987', { delay: 40 });
+  await expect(date).toHaveValue('1987-01-15');
+  await expect(page.locator('#selected-time')).toContainText('1987');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
 test('DST fold choice and returning to real time are explicit', async ({ page }) => {
   await page.goto('/?scenario=night');
   await page.getByRole('button', { name: 'Change date and time' }).click();

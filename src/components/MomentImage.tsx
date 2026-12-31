@@ -10,8 +10,7 @@ import { moonCardWidth } from '../moment/moonCardLayout';
 import type { MoonPortraitSettings } from '../moment/moonPortrait';
 import type { SkyCapture, SkyCaptureOptions } from '../renderer/createSkyRenderer';
 import { useI18n, useI18nNamespace, type MomentMessages } from '../i18n';
-import { placeLabel } from '../i18n/names';
-import { isDeviceLocation } from '../lib/locations';
+import { keepsakePlaceLabel } from '../i18n/names';
 import { labelFontReady } from '../renderer/labelFont';
 import { drawPostcard, FONT, MOMENT_STYLES, nocturneAvailable, type MomentStyle } from '../moment/postcard';
 import { HORIZON_VARIANTS, type HorizonVariant, type IllustrationStyle } from '../moment/scenery';
@@ -78,9 +77,7 @@ function MomentImageContent({
   const { m } = i18n;
   const copy = moment.postcard;
   const moonCopy = moment.moon;
-  const place = isDeviceLocation(snapshot.location)
-    ? copy.devicePlace
-    : placeLabel(snapshot.location, i18n).name;
+  const place = keepsakePlaceLabel(snapshot.location, i18n, copy.devicePlace).name;
   const [style, setStyle] = useState<ImageStyle>(initialStyle ?? 'realistic');
   const [moonSettings, setMoonSettings] = useState<MoonPortraitSettings>({
     orientation: 'observer',

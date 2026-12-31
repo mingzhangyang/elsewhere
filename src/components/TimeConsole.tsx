@@ -11,11 +11,30 @@ import {
 import type { SkyEvents } from '../types';
 import { useI18n } from '../i18n';
 
+/** What the editor's fields say while it is not (yet) the moment on screen. */
+interface Entry {
+  date: string;
+  time: string;
+  // A code, worded at render, so a language change rewords an error already showing.
+  error: 'gap' | 'fold' | 'invalidDate' | 'outOfRange' | null;
+  choices: Date[];
+  /** The moment on screen when this was typed; any other moment supersedes it. */
+  instant: number;
+}
+
+/**
+ * A field still being typed. Browsers report an empty value for a field with blank segments, and a
+ * year as it is typed digit by digit: 0001, 0019, 0198, 1987.
+ */
+const unfinished = ({ date, time }: Pick<Entry, 'date' | 'time'>) =>
+  !date || !time || Number(date.slice(0, date.indexOf('-'))) < 1000;
+
 export default function TimeConsole({
   instant,
   timeZone,
   bounds,
   events,
+  tonight,
   playing,
   following,
   speed,
@@ -28,6 +47,8 @@ export default function TimeConsole({
   timeZone: string;
   bounds: { start: Date; end: Date; minutes: number };
   events: SkyEvents;
+  /** Civil dusk of the evening that follows this date's noon; null when the Sun stays up or down. */
+  tonight: Date | null;
   playing: boolean;
   following: boolean;
   speed: number;
@@ -42,38 +63,46 @@ export default function TimeConsole({
   const editor = useRef<HTMLDialogElement>(null);
   const editorTrigger = useRef<HTMLButtonElement>(null);
   const [editing, setEditing] = useState(false);
-  // A code, worded at render, so a language change rewords an error already showing.
-  const [error, setError] = useState<'gap' | 'fold' | 'invalidDate' | 'outOfRange' | null>(null);
-  const [choices, setChoices] = useState<Date[]>([]);
+  // Kept apart from the moment on screen: writing that back into a field mid-entry would undo what
+  // has been typed so far.
+  const [typed, setTyped] = useState<Entry | null>(null);
+  const entry: Entry =
+    typed?.instant === instant.getTime()
+      ? typed
+      : { date: local.date, time: local.time, error: null, choices: [], instant: instant.getTime() };
   const status = following ? t.following : playing ? t.playing({ speed }) : t.paused;
   const shortDate = m.f.shortDate(instant, timeZone);
   const minute = Math.floor((instant.getTime() - bounds.start.getTime()) / 60000);
   const jump = (time: Date) => {
     onPlaying(false);
-    setError(null);
-    setChoices([]);
+    setTyped(null);
     onTime(new Date(Math.max(MIN_INSTANT, Math.min(MAX_INSTANT, time.getTime()))));
   };
-  const edit = (day: string, time: string) => {
+  const edit = (change: { date: string } | { time: string }) => {
+    const next: Entry = { ...entry, ...change, error: null, choices: [] };
     onPlaying(false);
-    setError(null);
-    setChoices([]);
-    try {
-      const candidates = wallTimeCandidates(day, time, timeZone);
-      if (!candidates.length) setError('gap');
-      else if (candidates.length === 2) {
-        setChoices(candidates);
-        setError('fold');
-      } else jump(candidates[0]);
-    } catch {
-      setError('invalidDate');
+    if (unfinished(next)) {
+      setTyped(next);
+      return;
     }
+    try {
+      const candidates = wallTimeCandidates(next.date, next.time, timeZone);
+      if (!candidates.length) setTyped({ ...next, error: 'gap' });
+      else if (candidates.length === 2) setTyped({ ...next, error: 'fold', choices: candidates });
+      else jump(candidates[0]);
+    } catch {
+      setTyped({ ...next, error: 'invalidDate' });
+    }
+  };
+  // Leaving a field unfinished is when to say so, not every keystroke on the way.
+  const finishEditing = () => {
+    if (unfinished(entry)) setTyped({ ...entry, error: 'invalidDate' });
   };
   const shift = (days: number) => {
     try {
       jump(shiftLocalDate(instant, timeZone, days));
     } catch {
-      setError('outOfRange');
+      setTyped({ ...entry, date: local.date, time: local.time, error: 'outOfRange', choices: [] });
     }
   };
   return (
@@ -107,8 +136,7 @@ export default function TimeConsole({
           data-tooltip={t.nowTooltip}
           aria-pressed={following}
           onClick={() => {
-            setError(null);
-            setChoices([]);
+            setTyped(null);
             onNow();
           }}
         >
@@ -116,10 +144,10 @@ export default function TimeConsole({
         </button>
         <button
           className="tonight-button"
-          disabled={!events.twilightDusk}
-          data-tooltip={events.twilightDusk ? t.tonightTitle : undefined}
-          title={events.twilightDusk ? undefined : t.noDusk}
-          onClick={() => events.twilightDusk && jump(new Date(events.twilightDusk.getTime() + 3600000))}
+          disabled={!tonight}
+          data-tooltip={tonight ? t.tonightTitle : undefined}
+          title={tonight ? undefined : t.noDusk}
+          onClick={() => tonight && jump(new Date(tonight.getTime() + 3600000))}
         >
           {t.tonight}
         </button>
@@ -158,19 +186,25 @@ export default function TimeConsole({
               type="date"
               min="1900-01-01"
               max="2100-12-31"
-              value={local.date}
-              onChange={(e) => edit(e.target.value, local.time)}
+              value={entry.date}
+              onChange={(e) => edit({ date: e.target.value })}
+              onBlur={finishEditing}
             />
           </label>
           <label>
             <span>{t.localTime}</span>
-            <input type="time" value={local.time} onChange={(e) => edit(local.date, e.target.value)} />
+            <input
+              type="time"
+              value={entry.time}
+              onChange={(e) => edit({ time: e.target.value })}
+              onBlur={finishEditing}
+            />
           </label>
         </div>
-        {error && (
+        {entry.error && (
           <div className="time-error" role="alert">
-            {t[error]}
-            {choices.map((candidate) => (
+            {t[entry.error]}
+            {entry.choices.map((candidate) => (
               <button key={candidate.getTime()} onClick={() => jump(candidate)}>
                 {m.f.time(candidate, timeZone)} {formatOffset(candidate, timeZone)}
               </button>

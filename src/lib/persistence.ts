@@ -100,6 +100,18 @@ function layerValue(value: unknown): LayerSettings {
     throw new Error('Invalid layers');
   return { stars: Boolean(value.stars), lines: Boolean(value.lines), labels: Boolean(value.labels) };
 }
+/** One unreadable place is left out rather than costing every other place and setting. */
+function placeList(values: unknown[], limit: number): { places: LocationInfo[]; dropped: boolean } {
+  const places: LocationInfo[] = [];
+  for (const value of values) {
+    try {
+      places.push(locationValue(value));
+    } catch {
+      // Reported through `dropped`.
+    }
+  }
+  return { places: places.slice(0, limit), dropped: places.length < values.length };
+}
 export function loadPreferences(): { value: Preferences; notice: AppNotice } {
   try {
     const raw = localStorage.getItem(KEY);
@@ -107,12 +119,13 @@ export function loadPreferences(): { value: Preferences; notice: AppNotice } {
     const data: unknown = JSON.parse(raw);
     if (!isObject(data) || data.version !== 1 || !Array.isArray(data.saved) || !Array.isArray(data.recent))
       throw new Error('Invalid preferences');
+    const saved = placeList(data.saved, 30);
     return {
       value: {
         version: 1,
         layers: layerValue(data.layers),
-        saved: data.saved.slice(0, 30).map(locationValue),
-        recent: data.recent.slice(0, 6).map(locationValue),
+        saved: saved.places,
+        recent: placeList(data.recent, 6).places,
         hintDismissed: data.hintDismissed === true,
         reducedMotion: data.reducedMotion === true,
         horizon: data.horizon === 'flat' ? 'flat' : 'ridge',
@@ -122,7 +135,7 @@ export function loadPreferences(): { value: Preferences; notice: AppNotice } {
         moonDisplayAid: data.moonDisplayAid !== false,
         language: isLanguageSetting(data.language) ? data.language : 'auto',
       },
-      notice: null,
+      notice: saved.dropped ? { code: 'saved-place-unreadable' } : null,
     };
   } catch {
     return { value: defaults(), notice: { code: 'preferences-unreadable' } };

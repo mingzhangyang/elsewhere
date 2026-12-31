@@ -147,6 +147,9 @@ describe('message catalogs', () => {
     checkChinese(momentZh, '');
     expect(latinWords(momentZh.share.device({ latitude: 40.7128, longitude: -74.006 }))).toEqual([]);
     expect(latinWords(momentZh.share.deviceRounded({ latitude: 40.7, longitude: -74.0 }))).toEqual([]);
+    expect(
+      latinWords(momentZh.share.device({ latitude: 40.7128, longitude: -74.006, received: true })),
+    ).toEqual([]);
     expect(latinWords(momentZh.share.arrival({ subject: '木星' }))).toEqual([]);
     expect(latinWords(momentZh.postcard.alt({ place: '纽约' }))).toEqual([]);
     expect(

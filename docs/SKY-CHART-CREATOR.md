@@ -31,6 +31,8 @@ Clicking **Explore this sky / 进入这一刻的天空** passes only the resolve
 
 The reverse action returns to `#create`, re-renders the form with the last in-tab input, title, phrase and palette. Since the prior PNG is disposed, the user must recheck the time to generate a fresh, safe output. A browser reload, separate tab or external `#sky=` link intentionally does **not** recover the unsaved in-memory draft.
 
+Leaving the explorer for `#create` and coming back, with **Back to the sky** or the browser's Back, resumes the explorer as it was left: place, time (or following real time), view, layers, custom weather and centered object. `RouteShell` keeps these sessions in memory only. `history.state` holds just a number that says which session belongs to an entry, so a reload falls back to the entry's own URL.
+
 ## Validation and evidence
 
 New tests:

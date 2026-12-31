@@ -104,6 +104,7 @@ function SkyNavigation({ view, sky, showStars, onNavigate }: Props) {
           if (point) onNavigate(point.altitude, point.altitude === 90 ? camera.heading : point.azimuth);
         }}
         onKeyDown={(event) => {
+          if (event.ctrlKey || event.metaKey || event.altKey) return;
           let { altitude, heading: azimuth } = camera;
           if (event.key === 'ArrowUp') altitude += 10;
           else if (event.key === 'ArrowDown') altitude -= 10;

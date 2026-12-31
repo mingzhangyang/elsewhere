@@ -1,5 +1,5 @@
-import { useEffect } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { useEffect, useImperativeHandle, useState } from 'react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { AppProps } from '../src/App';
 import { PRESETS } from '../src/lib/locations';
@@ -19,10 +19,29 @@ const exploreEvent: MemorialTime = {
   disambiguation: null,
 };
 
-function MockExplorer({ initialLocation, onCreate, onReturnToCreator }: AppProps) {
+function MockExplorer({ initialLocation, session, handle, onCreate, onReturnToCreator }: AppProps) {
+  // Stands in for everything a visitor can change; the heading makes each change recognisable.
+  const [heading, setHeading] = useState(session?.exploration.camera.heading ?? 0);
+  useImperativeHandle(handle, () => ({
+    session: () => ({
+      exploration: {
+        version: 1,
+        location: newYork,
+        instant: '1999-08-11T10:00:00.000Z',
+        camera: { heading, altitude: 18, fov: 66 },
+        layers: { stars: true, lines: false, labels: true },
+        custom: null,
+      },
+      following: false,
+    }),
+  }));
   return (
     <div data-testid="explorer">
       <output data-testid="explorer-initial">{initialLocation?.id ?? 'default'}</output>
+      <output data-testid="explorer-heading">{heading}</output>
+      <button type="button" onClick={() => setHeading(heading + 50)}>
+        Look around
+      </button>
       {onReturnToCreator ? (
         <button type="button" onClick={onReturnToCreator}>
           Back to my star map
@@ -122,5 +141,69 @@ describe('RouteShell creator/explorer handoff contracts', () => {
     expect(await screen.findByTestId('explorer')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Back to my star map' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Make my sky (New York)' })).toBeInTheDocument();
+  });
+});
+
+describe('RouteShell resumes the explorer left for the creator', () => {
+  const heading = () => screen.findByTestId('explorer-heading');
+  const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+
+  it('after Back to the sky, each time with the latest changes', async () => {
+    window.history.replaceState(null, '', '/#sky=shared');
+    render(<RouteShell />);
+    expect(await heading()).toHaveTextContent('0');
+    click('Look around');
+    click('Make my sky (New York)');
+    await screen.findByTestId('creator');
+    click('Back to the sky');
+    expect(await heading()).toHaveTextContent('50');
+    expect(window.location.hash).toBe('#sky=shared');
+    click('Look around');
+    click('Make my sky (New York)');
+    await screen.findByTestId('creator');
+    click('Back to the sky');
+    expect(await heading()).toHaveTextContent('100');
+  });
+
+  it("after the browser's Back and Forward, without putting the session in history", async () => {
+    render(<RouteShell />);
+    expect(await heading()).toHaveTextContent('0');
+    click('Look around');
+    click('Make my sky (New York)');
+    await screen.findByTestId('creator');
+    window.history.back();
+    expect(await heading()).toHaveTextContent('50');
+    expect(Object.keys(window.history.state as object)).toEqual(['elsewhereEntry']);
+    click('Look around');
+    window.history.forward();
+    await screen.findByTestId('creator');
+    window.history.back();
+    expect(await heading()).toHaveTextContent('100');
+  });
+
+  it('but opens a creator event or a new link afresh, and still finds the earlier explorer', async () => {
+    render(<RouteShell />);
+    await heading();
+    click('Look around');
+    click('Make my sky (New York)');
+    await screen.findByTestId('creator');
+    click('Explore this sky');
+    expect(await heading()).toHaveTextContent('0');
+    expect(screen.getByTestId('explorer-initial')).toHaveTextContent('new-york');
+    click('Look around');
+    click('Look around');
+    click('Back to my star map');
+    await screen.findByTestId('creator');
+    // The event's own explorer resumes, and still leads back to the star map.
+    click('Back to the sky');
+    expect(await heading()).toHaveTextContent('100');
+    expect(screen.getByRole('button', { name: 'Back to my star map' })).toBeInTheDocument();
+
+    window.location.hash = '#sky=another';
+    await waitFor(async () => expect(await heading()).toHaveTextContent(/^0$/));
+
+    // Past the event and both visits to the creator, to the first explorer.
+    window.history.go(-5);
+    await waitFor(async () => expect(await heading()).toHaveTextContent(/^50$/));
   });
 });

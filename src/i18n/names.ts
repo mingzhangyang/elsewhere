@@ -1,6 +1,6 @@
 import type { LocationInfo } from '../types';
 import type { SkyObject } from '../lib/exploration';
-import { isDeviceLocation } from '../lib/locations';
+import { isDeviceLocation, isSharedDeviceLocation } from '../lib/locations';
 import type { I18n } from './index';
 
 type Named = Pick<SkyObject, 'kind' | 'id' | 'name'>;
@@ -34,6 +34,17 @@ export function searchNames(object: Named, i18n: I18n): string[] {
  * from search or a shared link keep the name they came with.
  */
 export function placeLabel(place: LocationInfo, { m }: I18n): { name: string; country: string } {
-  if (isDeviceLocation(place)) return { name: m.device.name, country: m.device.country };
+  if (isSharedDeviceLocation(place)) return m.sharedDevice;
+  if (isDeviceLocation(place)) return m.device;
   return m.places[place.id] ?? { name: place.name, country: place.country };
+}
+
+/** A place on a keepsake image, where the sender's own device position is `ownPlace` ("My location"). */
+export function keepsakePlaceLabel(
+  place: LocationInfo,
+  i18n: I18n,
+  ownPlace: string,
+): { name: string; country: string } {
+  if (!isDeviceLocation(place)) return placeLabel(place, i18n);
+  return { name: isSharedDeviceLocation(place) ? i18n.m.sharedDevice.name : ownPlace, country: '' };
 }

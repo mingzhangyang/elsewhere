@@ -2,8 +2,7 @@ import type { I18n, MomentMessages } from '../i18n';
 import type { MomentSnapshot } from '../lib/moment';
 import type { SkyCapture } from '../renderer/createSkyRenderer';
 import { angularDiameter, findSkyObject } from '../lib/exploration';
-import { isDeviceLocation } from '../lib/locations';
-import { objectName, placeLabel } from '../i18n/names';
+import { objectName, keepsakePlaceLabel } from '../i18n/names';
 import { weatherDescription } from '../lib/weatherText';
 import { createCoverProjection } from './projection';
 import { lettering, type ToCanvas } from './illustration';
@@ -102,9 +101,7 @@ export function drawPostcard({
   const { coverW, coverH, left, top, toCanvas } = createCoverProjection(view, snapshot.aspect, width, skyH);
 
   // Text first, to size the panel.
-  const place = isDeviceLocation(location)
-    ? { name: copy.devicePlace, country: '' }
-    : placeLabel(location, i18n);
+  const place = keepsakePlaceLabel(location, i18n, copy.devicePlace);
   const zone = location.timezone;
   const heading = Math.round(view.heading) % 360;
   const direction = m.directions[Math.round(heading / 45) % 8];
