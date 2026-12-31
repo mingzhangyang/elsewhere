@@ -9,4 +9,6 @@ is included in this optional archive.
 
 The 16 images are addressed as `landscapes/valley/<season>-<light>.webp` (mountains). The season is spring, summer, autumn or
 winter; the light is day, dusk, dawn or night. The SDK requests the actual variant from the host.
-Ridge, sea and city are painted and require no artwork download.
+Ridge, sea and city are painted and require no artwork download. The mountains need it only in
+`renderIllustration`: `paintIllustrationPanel` without artwork paints a range of the place's own, as
+Elsewhere itself does.

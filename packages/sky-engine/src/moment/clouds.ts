@@ -1,92 +1,28 @@
-import { type Palette, type Rgb, clamp01, css, lerp, mark, mix, washAt } from './paint';
-import { paintCloudField } from './cloudField';
+import { type Palette, clamp01, lerp, mix } from './paint';
+import {
+  fieldNoise,
+  fieldWash,
+  paintCloudField,
+  paintVeilField,
+  type WatercolourCloudLight,
+} from './cloudField';
 import type { RenderContext2D } from './scratchCanvas';
 
 /**
- * Atmospheric watercolour clouds for postcard illustrations. The shape vocabulary is deliberately
- * continuous and low-frequency: broad veils, torn horizontal edges and a small number of joined
- * cloud banks, not rows of separately shaded circles. Source cover still controls how much cloud
- * is painted; no invented star or planet positions enter this layer.
+ * The cloud family of the illustrated sky: heaped cumulus lit from where the Sun or Moon really is,
+ * level bars of stratus, ribbed fields of altocumulus, combed streaks of cirrus and, under dense
+ * cover, a continuous deck. The reported cover controls how much cloud is painted; no invented star
+ * or planet position enters this layer.
  */
 
 /** Direction of the Sun/Moon on the canvas and whether its light comes from behind/below a cloud. */
-export interface CloudLight {
-  x: number;
-  y: number;
-  backlit: number;
-  under: number;
-  underColour: Rgb;
-}
+export type CloudLight = WatercolourCloudLight;
 
-interface Point {
-  x: number;
-  y: number;
-}
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const step = (a: number, b: number, x: number) => smooth(clamp01((x - a) / (b - a)));
+const seedFrom = (random: () => number) => Math.floor(random() * 1e6);
 
-function midpoint(a: Point, b: Point): Point {
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
-}
-
-/**
- * One closed, gently torn silhouette. The broad undulations are connected with quadratic curves,
- * including the underside. A single path means no visible spherical seams or repeated ball shapes.
- */
-function smoothCloudPath(ctx: RenderContext2D, upper: Point[], lower: Point[]) {
-  const all = [...upper, ...lower];
-  const first = midpoint(all[all.length - 1], all[0]);
-  ctx.moveTo(first.x, first.y);
-  for (let i = 0; i < all.length; i++) {
-    const next = midpoint(all[i], all[(i + 1) % all.length]);
-    ctx.quadraticCurveTo(all[i].x, all[i].y, next.x, next.y);
-  }
-  ctx.closePath();
-}
-
-/** A translucent, irregularly tapered horizontal wash, not an opaque line or repeated ellipse. */
-function veil(
-  ctx: RenderContext2D,
-  x: number,
-  y: number,
-  length: number,
-  depth: number,
-  body: Rgb,
-  highlight: Rgb,
-  random: () => number,
-  alpha: number,
-  slope = 0,
-) {
-  if (length <= 0 || depth <= 0 || alpha <= 0.005) return;
-  const upper: Point[] = [];
-  const lower: Point[] = [];
-  for (let i = 0; i <= 9; i++) {
-    const t = i / 9;
-    const envelope = Math.pow(Math.max(0, Math.sin(t * Math.PI)), 0.48);
-    const center = y + slope * length * (t - 0.5);
-    const jitter = (random() - 0.5) * depth * 0.22;
-    const px = x + length * (t - 0.5);
-    upper.push({ x: px, y: center - depth * envelope * (0.5 + random() * 0.2) + jitter });
-    lower.unshift({ x: px, y: center + depth * envelope * (0.26 + random() * 0.16) + jitter });
-  }
-  const gradient = ctx.createLinearGradient(0, y - depth, 0, y + depth);
-  gradient.addColorStop(0, css(highlight, 0));
-  gradient.addColorStop(0.35, css(highlight, alpha * 0.65));
-  gradient.addColorStop(0.58, css(body, alpha));
-  gradient.addColorStop(1, css(body, 0));
-  ctx.save();
-  ctx.fillStyle = gradient;
-  ctx.shadowColor = css(body, alpha * 0.24);
-  ctx.shadowBlur = depth * 0.28;
-  ctx.beginPath();
-  smoothCloudPath(ctx, upper, lower);
-  ctx.fill();
-  ctx.restore();
-}
-
-/**
- * Cumulus now comes from a seeded, two-dimensional transparency field instead of an elevation
- * silhouette. Its pigment density, lit surface and softened edge are drawn in the lazy postcard
- * canvas. The live 3D weather renderer is not involved.
- */
+/** Heaped cloud over a level base; `tiers` above 1 builds a taller tower. */
 export function cumulus(
   ctx: RenderContext2D,
   x: number,
@@ -100,7 +36,7 @@ export function cumulus(
   paintCloudField(ctx, x, y, size, palette, light, random, tiers);
 }
 
-/** Near-horizon stratus: thin horizontal washes with broken, nonparallel feathered edges. */
+/** Near-horizon stratus: long level bars that taper, break and overlap. */
 export function stratus(
   ctx: RenderContext2D,
   x: number,
@@ -111,19 +47,26 @@ export function stratus(
   random: () => number,
   unit: number,
 ) {
-  const body = mix(palette.cloudBody, palette.cloudShadow, 0.36);
-  const edge = mix(palette.cloudLight, palette.glow, 0.3 * light.backlit);
-  const bands = 1 + Math.floor(random() * 2);
-  for (let i = 0; i < bands; i++) {
-    const oy = (i - (bands - 1) / 2) * (13 + random() * 12) * unit;
-    const l = length * (0.72 + random() * 0.5);
-    const t = (8 + random() * 7) * unit;
-    const cx = x + (random() - 0.5) * length * 0.24;
-    veil(ctx, cx, y + oy, l, t * 1.45, body, edge, random, 0.42, (random() - 0.5) * 0.04);
-  }
+  const seed = seedFrom(random);
+  paintVeilField(ctx, {
+    x,
+    y,
+    width: length * 1.5,
+    height: 78 * unit,
+    detail: 260,
+    density: (u, v) => {
+      const bars = fieldWash(u * 1.6 + 7, v * 4.2, seed);
+      const taper = step(1, 0.35, Math.abs(u) + (fieldNoise(v * 5, 2, seed + 3) - 0.5) * 0.5);
+      return 0.5 * step(0.47, 0.66, bars) * taper * step(1, 0.3, Math.abs(v));
+    },
+    // Lit along the upper edge by day, along the belly when the light is low.
+    tone: (_u, v) => 0.45 - v * lerp(0.9, -0.7, light.under) + 0.3 * light.backlit,
+    shade: mix(palette.cloudBody, palette.cloudShadow, 0.5),
+    light: mix(palette.cloudLight, light.underColour, light.under * 0.65),
+  });
 }
 
-/** Mid-level fields are interrupted ribbons, not an evenly spaced matrix of round puffs. */
+/** Mid-level cloud: small rounded flakes in ribbed, drifting rows. */
 export function altocumulus(
   ctx: RenderContext2D,
   x: number,
@@ -133,18 +76,31 @@ export function altocumulus(
   light: CloudLight,
   random: () => number,
 ) {
-  const body = mix(palette.cloudBody, palette.cloudShadow, 0.25 + 0.25 * light.backlit);
-  const edge = mix(palette.cloudLight, palette.glow, 0.28 * light.backlit);
-  const slope = (random() - 0.5) * 0.12;
-  for (let row = 0; row < 2; row++) {
-    const cy = y + (row - 0.5) * size * 1.2;
-    const shift = (random() - 0.5) * size * 2;
-    const length = size * (4.6 + random() * 3.6);
-    veil(ctx, x + shift, cy, length, size * (0.55 + random() * 0.28), body, edge, random, 0.25, slope);
-  }
+  const seed = seedFrom(random);
+  const lean = (random() - 0.5) * 1.4;
+  paintVeilField(ctx, {
+    x,
+    y,
+    width: size * 12,
+    height: size * 4.8,
+    angle: (random() - 0.5) * 0.12,
+    detail: 340,
+    density: (u, v) => {
+      const drift = fieldNoise(u * 3, v * 2, seed) * 1.1;
+      const row = 0.5 + 0.5 * Math.sin((v * 3.1 + u * lean + drift) * Math.PI * 1.55);
+      const flakes = fieldNoise(u * 13 + drift * 2, v * 6.5, seed + 4);
+      const patch = fieldWash(u * 2.2 + 3, v * 1.6, seed + 8);
+      const round = step(1, 0.25, Math.hypot(u, v * 0.95));
+      return 0.52 * round * step(0.42, 0.72, row * 0.34 + flakes * 0.46 + patch * 0.28);
+    },
+    tone: (u, v, density) =>
+      0.3 + 0.55 * density + 0.4 * (fieldNoise(u * 13, v * 6.5 + 0.35, seed + 4) - 0.5) + light.backlit * 0.2,
+    shade: mix(mix(palette.cloudBody, palette.cloudShadow, 0.6), light.underColour, light.under * 0.45),
+    light: mix(palette.cloudLight, light.underColour, light.under * 0.35),
+  });
 }
 
-/** High cirrus: sparse and low-contrast trailing ink-washes, never a comb of hard parallel lines. */
+/** High cirrus: combed streaks that gather at one end and fan out, thin enough to see through. */
 export function cirrus(
   ctx: RenderContext2D,
   x: number,
@@ -154,27 +110,31 @@ export function cirrus(
   light: CloudLight,
   random: () => number,
 ) {
-  const tint = mix(palette.cloudLight, palette.glow, 0.3 * light.backlit);
-  const angle = (random() - 0.5) * 0.2;
-  washAt(ctx, x, y, length * 0.035, 9, tint, 0.1);
-  ctx.save();
-  ctx.fillStyle = css(tint, 0.16);
-  ctx.beginPath();
-  for (let i = 0; i < 5; i++) {
-    const l = length * (0.32 + random() * 0.65);
-    const ox = (random() - 0.5) * length * 0.45;
-    mark(
-      ctx,
-      x + ox,
-      y + (random() - 0.5) * length * 0.12 + ox * Math.sin(angle),
-      l,
-      length * (0.003 + random() * 0.005),
-      angle + (random() - 0.5) * 0.08,
-      -l * (0.02 + random() * 0.05),
-    );
-  }
-  ctx.fill();
-  ctx.restore();
+  const seed = seedFrom(random);
+  const turned = random() < 0.5 ? -1 : 1;
+  const bend = 0.5 + random() * 0.5;
+  const tint = mix(palette.cloudLight, light.underColour, 0.45 * light.under + 0.2 * light.backlit);
+  paintVeilField(ctx, {
+    x,
+    y,
+    width: length * 1.6,
+    height: length * 0.55,
+    angle: (random() - 0.5) * 0.24,
+    detail: 360,
+    density: (across, v) => {
+      const u = across * turned;
+      // Threads run along curves that spread toward the tail.
+      const fan = 1 + (u + 1) * 0.55;
+      const w = (v + bend * (u * u * 0.5 - 0.2)) / fan;
+      const threads = fieldNoise(u * 1.5, w * 24, seed) * 0.6 + fieldNoise(u * 3.2, w * 52, seed + 2) * 0.4;
+      const tufts = fieldWash(u * 1.7 + 4, w * 2.6, seed + 6);
+      const ends = step(-1, -0.55, u) * step(1, 0.1, u);
+      return 0.34 * ends * step(0.62, 0.12, Math.abs(w)) * step(0.38, 0.86, threads * 0.5 + tufts * 0.62);
+    },
+    tone: () => 1,
+    shade: tint,
+    light: tint,
+  });
 }
 
 /** Full-overcast coverage is a continuous layer; lighter cover keeps gaps between veils. */
@@ -183,7 +143,7 @@ export function overcastDeckOpacity(amount: number): number {
   return 0.94 * t * t * (3 - 2 * t);
 }
 
-/** Overcast: a coherent diffuse cloud deck above the formerly sparse atmospheric veils. */
+/** A deck of rolled cloud over the whole sky: broken below dense cover, closed above it. */
 export function cloudSheet(
   ctx: RenderContext2D,
   width: number,
@@ -195,39 +155,35 @@ export function cloudSheet(
   amount: number,
 ) {
   if (bottom <= top || amount <= 0) return;
+  const cover = clamp01(amount);
+  const deck = overcastDeckOpacity(cover);
+  const seed = seedFrom(random);
   const span = bottom - top;
-  const bands = 1 + Math.round(clamp01(amount) * 2);
-  const shadow = mix(palette.cloudBody, palette.cloudShadow, 0.35 + 0.25 * light.backlit);
-  const deckAlpha = overcastDeckOpacity(amount);
-  if (deckAlpha > 0) {
-    // The continuous colour wash is broken by the existing seeded, irregular painted veils.
-    // The postcard's pigment finish supplies finer grain without a second per-pixel noise field.
-    const gradient = ctx.createLinearGradient(0, top, light.x * width * 0.2, bottom);
-    gradient.addColorStop(0, css(palette.cloudLight, deckAlpha * 0.98));
-    gradient.addColorStop(0.5, css(shadow, deckAlpha));
-    gradient.addColorStop(1, css(palette.cloudBody, deckAlpha * 0.96));
-    ctx.save();
-    ctx.fillStyle = gradient;
-    ctx.fillRect(0, top, width, span);
-    ctx.restore();
-  }
-  for (let i = 0; i < bands; i++) {
-    const t = (i + 0.45 + (random() - 0.5) * 0.28) / bands;
-    const cy = lerp(top, bottom, t);
-    const depth = span * (0.11 + random() * 0.09);
-    const length = width * (0.85 + random() * 0.48);
-    const cx = width * (0.3 + random() * 0.4);
-    veil(
-      ctx,
-      cx,
-      cy,
-      length,
-      depth,
-      shadow,
-      palette.cloudLight,
-      random,
-      clamp01(0.1 + 0.3 * amount),
-      (random() - 0.5) * 0.045,
-    );
-  }
+  const across = Math.max(1.4, (width / span) * 1.7);
+  // Rolls crowd together toward the horizon, as a level deck does in perspective.
+  const depth = (v: number) => 1.5 / (1.14 - (v + 1) / 2);
+  const rolls = (u: number, v: number) => {
+    const d = depth(v);
+    return fieldWash(u * across * (0.55 + d * 0.16), d * 1.25, seed);
+  };
+  paintVeilField(ctx, {
+    x: width / 2,
+    y: top + span / 2,
+    width,
+    height: span,
+    detail: 300,
+    density: (u, v) => {
+      const veil = (0.16 + 0.42 * cover) * step(0.66 - cover * 0.3, 0.86 - cover * 0.3, rolls(u, v));
+      return Math.max(deck, veil) * step(1, 0.72, v);
+    },
+    // Each roll is lit on its upper side and shaded beneath, found from the roll just above it.
+    tone: (u, v) =>
+      0.5 + (rolls(u, v) - rolls(u - light.x * 0.05, v - 0.07)) * 2.5 + (rolls(u, v) - 0.5) * 0.8,
+    shade: mix(
+      mix(palette.cloudBody, palette.cloudShadow, 0.4 + 0.2 * light.backlit),
+      light.underColour,
+      light.under * 0.3,
+    ),
+    light: mix(palette.cloudLight, light.underColour, light.under * 0.3),
+  });
 }

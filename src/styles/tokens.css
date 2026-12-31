@@ -26,6 +26,9 @@
   --raised: #1c2b3d;
   --control-surface: #132032;
   --radius: 16px;
+  --radius-control: 9px;
+  /* The keepsake's voice: place names, dialog titles and the creator share this face. */
+  --font-display: Georgia, 'Songti SC', 'Noto Serif CJK SC', serif;
   /* Type scale: nothing below --text-xs; controls at --text-sm; panel reading text at --text-md. */
   --text-xs: 11px;
   --text-sm: 13px;

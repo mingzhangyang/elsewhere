@@ -107,7 +107,9 @@ const bundleGzip = full.gzip;
 // Independent SDK budgets; the app's aggregate limit lives in build-budget.mjs.
 assert(bundle.length < 750000, 'SDK JavaScript exceeds 750,000 raw bytes.');
 assert(bundleGzip < 250000, 'SDK JavaScript exceeds 250,000 gzip bytes.');
-assert(lite.bytes.length < 275000, 'Lite SDK JavaScript exceeds 275,000 raw bytes.');
+// Raised from 275,000 B for the mountains, cliffs, city and countryside the SDK now paints itself (art
+// over size, as in build-budget.mjs). What visitors download is bounded by the unchanged gzip limit.
+assert(lite.bytes.length < 300000, 'Lite SDK JavaScript exceeds 300,000 raw bytes.');
 assert(lite.gzip < 100000, 'Lite SDK JavaScript exceeds 100,000 gzip bytes.');
 assert.deepEqual(
   (await readdir(stage)).sort(),
@@ -241,7 +243,8 @@ function pack(directory) {
 const core = pack(stage);
 const landscapes = pack(landscapeStage);
 const lunar = pack(moonStage);
-assert(core.size < 400000, 'SDK npm archive exceeds 400,000 bytes.');
+// Holds both modules, so the painted scenery counts twice; raised with the lite module's raw limit.
+assert(core.size < 430000, `SDK npm archive exceeds 430,000 bytes: ${core.size}.`);
 assert(landscapes.size < 5000000, 'Optional landscape archive exceeds 5 MB.');
 assert(lunar.size < 600000, 'Optional Moon texture archive exceeds 600,000 bytes.');
 assert(lunar.files.some((file) => file.path === 'moon-lroc.jpg'));

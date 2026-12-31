@@ -56,9 +56,29 @@ select:focus-visible {
 input,
 select {
   color: var(--text);
-  background: #172537;
+  background-color: #172537;
   border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  border-radius: var(--radius-control);
+}
+/* One chevron for every menu, instead of each system's own arrow. */
+/* prettier-ignore */
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a1afc0' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  background-size: 15px;
+  text-overflow: ellipsis;
+}
+select option {
+  background: var(--control-surface);
+}
+input:is([type='checkbox'], [type='radio']) {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--gold);
 }
 button:hover:not(:disabled) {
   filter: brightness(1.15);
@@ -85,6 +105,10 @@ h3 {
 }
 p {
   line-height: 1.65;
+}
+/* Chinese characters fill their squares: tightened tracking makes them collide. */
+:root:lang(zh) :is(h1, h2, h3) {
+  letter-spacing: 0;
 }
 @media (max-width: 680px) {
   h1 {

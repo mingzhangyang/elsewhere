@@ -26,6 +26,8 @@ The creator and memorial form retain their component-local CSS imports and lazy 
 - Phone sky chrome owns the shared dock. Its grid geometry is in sky-stage. Preserve the stage isolation, panel-open stacking, tool popover offset and immersive exit. The focus summary short-screen bottom offset is desktop-only because phones use grid placement.
 - The accessibility module must remain last. Its coarse-pointer font-size rule and reduced-motion important declarations are deliberate. Don't add competing global overrides or new important declarations to solve local conflicts.
 - Reuse the existing theme tokens. Add a token only for a genuinely shared design value. The common location/time control background is one such token.
+- Form controls have one look, set in base and controls: `select` draws its own chevron (keep 26–32px of right padding in feature rules), checkboxes and radios are 18px and gold, and a range input fills its track up to `--fill` (a percentage) or shows the whole `--track` given to it. The time slider's track is the day's light, from `src/lib/daylight.ts`.
+- `--radius-control` rounds every button and field; `--font-display` is for place names and the titles of dialogs, panels and keepsakes, not for controls or reading text.
 - Prefer a single selector definition per scope. Remove an override only after checking all overlapping media queries, specificity, shorthand/longhand order and actual component usage. Keep vendor-prefixed mask fallback, dynamic state selectors, hidden states and the renderer's data-occludes-sky contract.
 - Add component-local rules to the relevant feature module, or keep route-specific CSS alongside its lazy component. Do not add a second global entry or a catch-all mobile stylesheet.
 

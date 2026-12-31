@@ -15,7 +15,7 @@
   padding: 4px 10px;
   min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: var(--radius-control);
   background: var(--control-surface);
   text-align: left;
 }
@@ -28,8 +28,9 @@
 }
 .time-readout strong {
   display: block;
-  font-size: var(--text-sm);
-  font-weight: 500;
+  font-size: var(--text-md);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .time-readout small {
   display: block;
@@ -37,13 +38,21 @@
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
+/* Two shortcuts of one kind; "Now" turns gold while the sky follows the clock. */
+.now-button,
 .tonight-button {
   min-height: 44px;
-  padding: 8px 12px;
-  background: #1b2c40;
-  border: 1px solid var(--line-strong);
-  border-radius: 7px;
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--control-surface);
+  color: var(--text-soft);
   font-size: var(--text-sm);
+}
+.now-button[aria-pressed='true'] {
+  border-color: var(--gold-strong);
+  background: var(--gold-tint);
+  color: var(--gold);
 }
 .time-editor {
   width: 410px;
@@ -53,15 +62,28 @@
 }
 .time-editor .dialog-heading {
   padding-left: 0;
+  margin-right: -12px;
   padding-right: 0;
 }
 .time-editor .time-inputs {
   margin: 16px 0;
 }
+.time-editor .day-navigation {
+  justify-content: space-between;
+  margin-top: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--control-surface);
+}
 .time-editor .event-jumps {
-  justify-content: center;
-  gap: 36px;
-  margin: 12px 0;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+.time-editor .event-jumps button {
+  flex: 1;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  color: var(--text-soft);
 }
 .time-zone-note {
   margin: 0;
@@ -111,19 +133,6 @@
   width: 100%;
   min-width: 0;
 }
-.now-button {
-  min-height: 44px;
-  border-radius: 7px;
-  border: 1px solid var(--gold-edge);
-  background: var(--gold-wash);
-  color: var(--gold);
-  font-size: var(--text-sm);
-  padding: 8px 13px;
-}
-.now-button[aria-pressed='true'] {
-  background: var(--gold-tint);
-  border-color: var(--gold);
-}
 .timeline-row {
   display: flex;
   align-items: center;
@@ -151,7 +160,7 @@
 .event-markers {
   position: absolute;
   height: 6px;
-  color: #d8ba91;
+  color: #e2b48a;
   top: 2px;
   left: 0;
   right: 0;
@@ -165,19 +174,48 @@
   height: 44px;
   display: block;
 }
+/* The track is the day itself: night, twilight and daylight at this place and date. */
+.timeline-track .daylight-range {
+  --track: var(--daylight);
+}
+input.daylight-range::-webkit-slider-runnable-track {
+  height: 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+}
+input.daylight-range::-moz-range-track {
+  height: 8px;
+  border-radius: 8px;
+  box-shadow: inset 0 0 0 1px #ffffff2e;
+}
+input.daylight-range::-webkit-slider-thumb {
+  margin-top: -4px;
+}
 .timeline-ticks {
-  display: flex;
-  justify-content: space-between;
+  position: relative;
+  height: 14px;
   color: #9baec5;
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums;
-  margin-top: -3px;
+  line-height: 14px;
+  margin-top: -5px;
+}
+/* Each label is centred under its own time; the first and last end with the track. */
+.timeline-ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.timeline-ticks span:first-child {
+  transform: translateX(-8px);
+}
+.timeline-ticks span:last-child {
+  transform: translateX(calc(8px - 100%));
 }
 .timeline-row select {
   font-size: var(--text-sm);
-  padding: 9px;
+  padding: 9px 30px 9px 12px;
   min-height: 44px;
-  min-width: 68px;
+  min-width: 76px;
 }
 .event-jumps {
   display: flex;
@@ -233,18 +271,23 @@
   .time-inputs input {
     padding: 6px 8px;
   }
-  .now-button {
-    padding: 6px 13px;
+  .now-button,
+  .tonight-button {
+    padding: 6px 12px;
   }
   .timeline-row {
     gap: 12px;
   }
   .timeline-row select {
-    min-width: 60px;
-    padding: 7px;
+    min-width: 72px;
+    padding: 7px 26px 7px 10px;
+    background-position-x: right 8px;
   }
-  .event-jumps {
-    gap: 28px;
+}
+/* Too narrow for five times in a row: keep the two ends and noon. */
+@media (max-width: 420px) {
+  .timeline-ticks span:nth-child(even) {
+    display: none;
   }
 }
 @media (max-height: 620px) {

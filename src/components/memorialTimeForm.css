@@ -8,7 +8,9 @@
 
 .memorial-time-form h2 {
   margin: 0 0 8px;
-  font-size: 22px;
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 600;
 }
 
 .memorial-intro {
@@ -55,7 +57,7 @@
 
 .memorial-city .location-trigger {
   width: 100%;
-  justify-content: space-between;
+  text-align: left;
 }
 
 .memorial-city .location-current {
@@ -63,7 +65,13 @@
 }
 
 .memorial-city .location-change {
+  font-size: var(--text-md);
+  font-weight: 500;
+}
+
+.memorial-city .location-current + .location-change {
   flex: 0 0 auto;
+  color: var(--muted);
   font-size: var(--text-sm);
 }
 
@@ -94,11 +102,6 @@
   gap: 10px;
   align-items: center;
   min-height: 38px;
-}
-
-.memorial-precision input {
-  width: 18px;
-  height: 18px;
 }
 
 .memorial-candidates button {

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CalendarDays, ChevronLeft, ChevronRight, Pause, Play, Sunrise, Sunset, X } from 'lucide-react';
 import {
   formatOffset,
@@ -9,6 +9,7 @@ import {
   wallTimeCandidates,
 } from '@orangely/sky-engine/internal/domain/time';
 import type { SkyEvents } from '../types';
+import { alongTimeline, daylightGradient } from '../lib/daylight';
 import { useI18n } from '../i18n';
 
 /** What the editor's fields say while it is not (yet) the moment on screen. */
@@ -34,6 +35,7 @@ export default function TimeConsole({
   timeZone,
   bounds,
   events,
+  sunAltitude,
   tonight,
   playing,
   following,
@@ -47,6 +49,8 @@ export default function TimeConsole({
   timeZone: string;
   bounds: { start: Date; end: Date; minutes: number };
   events: SkyEvents;
+  /** The Sun's altitude at `instant`, in degrees. */
+  sunAltitude: number;
   /** Civil dusk of the evening that follows this date's noon; null when the Sun stays up or down. */
   tonight: Date | null;
   playing: boolean;
@@ -72,6 +76,10 @@ export default function TimeConsole({
       : { date: local.date, time: local.time, error: null, choices: [], instant: instant.getTime() };
   const status = following ? t.following : playing ? t.playing({ speed }) : t.paused;
   const shortDate = m.f.shortDate(instant, timeZone);
+  const daylight = useMemo(
+    () => ({ '--daylight': daylightGradient(bounds, events, sunAltitude) }) as CSSProperties,
+    [bounds, events, sunAltitude],
+  );
   const minute = Math.floor((instant.getTime() - bounds.start.getTime()) / 60000);
   const jump = (time: Date) => {
     onPlaying(false);
@@ -243,15 +251,20 @@ export default function TimeConsole({
                   <span
                     key={i}
                     style={{
-                      left: `${((event.getTime() - bounds.start.getTime()) / (bounds.end.getTime() - bounds.start.getTime())) * 100}%`,
+                      left: alongTimeline(
+                        (event.getTime() - bounds.start.getTime()) /
+                          (bounds.end.getTime() - bounds.start.getTime()),
+                      ),
                     }}
                   >
-                    {i === 0 ? <Sunrise size={12} /> : <Sunset size={12} />}
+                    {i === 0 ? <Sunrise size={14} /> : <Sunset size={14} />}
                   </span>
                 ),
             )}
           </div>
           <input
+            className="daylight-range"
+            style={daylight}
             aria-label={t.slider}
             type="range"
             min={0}
@@ -263,7 +276,7 @@ export default function TimeConsole({
           />
           <div className="timeline-ticks">
             {[0, 0.25, 0.5, 0.75, 1].map((part) => (
-              <span key={part}>
+              <span key={part} style={{ left: alongTimeline(part) }}>
                 {m.f.time(
                   new Date(
                     bounds.start.getTime() +

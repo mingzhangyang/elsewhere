@@ -1,6 +1,4 @@
-import { landscapeSeason } from '@orangely/sky-engine/internal/moment/seasons';
-import { loadLandscapeArt } from '../moment/landscapeArt';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Share2 } from 'lucide-react';
 import { createPortal } from 'react-dom';
 import type { MomentSnapshot } from '../lib/moment';
@@ -44,6 +42,28 @@ interface MomentImageProps {
   link: string;
   controlsTarget?: HTMLElement | null;
   initialStyle?: 'moon';
+}
+
+/** A labelled row of alternatives. */
+function OptionGroup({
+  label,
+  className = '',
+  children,
+}: {
+  label: string;
+  className?: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="moment-option">
+      <span className="moment-option-label" aria-hidden="true">
+        {label}
+      </span>
+      <div role="group" aria-label={label} className={`segmented ${className}`}>
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export default function MomentImage(props: MomentImageProps) {
@@ -134,16 +154,6 @@ function MomentImageContent({
     setDeliveryNotice(null);
     // Keep the previous image visible while the selected variant is redrawn.
     setStatus('drawing');
-    const artwork =
-      // The ridge and the city are painted; the mountains and the cove use artwork.
-      style === 'illustrated' && painting === 'watercolor' && (horizon === 'mountains' || horizon === 'sea')
-        ? loadLandscapeArt(
-            horizon,
-            landscapeSeason(imageSnapshot),
-            imageSnapshot.sky.sunAltitude,
-            imageSnapshot.sky.sun.azimuth,
-          )
-        : null;
     const draw = async (): Promise<ExportedPng | null> => {
       if (style === 'moon') {
         const { drawMoonCard } = await import('../moment/moonCard');
@@ -159,12 +169,9 @@ function MomentImageContent({
         });
         return exportPaintedCanvasPng(canvas, { filename, requestId: ticket, signal: controller.signal });
       }
-      const [, landscapeArt] = await Promise.all([
-        labelFontReady(
-          place + copy.attribution + copy.clearSkyBadge + m.phases[imageSnapshot.sky.moon.phase],
-        ),
-        artwork,
-      ]);
+      await labelFontReady(
+        place + copy.attribution + copy.clearSkyBadge + m.phases[imageSnapshot.sky.moon.phase],
+      );
       if (controller.signal.aborted || ticket !== request.current) return null;
       const frame =
         style === 'realistic'
@@ -181,7 +188,6 @@ function MomentImageContent({
         painting,
         horizon,
         capture: frame,
-        landscapeArt,
         i18n,
         moment,
         site: window.location.host,
@@ -296,21 +302,8 @@ function MomentImageContent({
   const controls = (
     <div className="moment-image-controls" style={{ fontFamily: FONT }}>
       <h3 id="moment-title">{copy.section}</h3>
-      {postcard && (
-        <label className="moment-clear-sky">
-          <input
-            type="checkbox"
-            checked={clearSkyImage}
-            onChange={(event) => {
-              setStatus('drawing');
-              setClearSkyImage(event.target.checked);
-            }}
-          />
-          {copy.clearSkyImage}
-        </label>
-      )}
       <div className="moment-options">
-        <div role="group" aria-label={copy.style} className="segmented moment-types">
+        <OptionGroup label={copy.style} className="moment-types">
           {IMAGE_STYLES.map((value) => (
             <button
               key={value}
@@ -326,9 +319,9 @@ function MomentImageContent({
               {value === 'moon' ? moonCopy.moonStyle : copy.styles[value]}
             </button>
           ))}
-        </div>
+        </OptionGroup>
         {postcard && (
-          <div role="group" aria-label={copy.framing} className="segmented">
+          <OptionGroup label={copy.framing}>
             {(['auto', 'current'] as const).map((value) => (
               <button
                 key={value}
@@ -341,15 +334,11 @@ function MomentImageContent({
                 {value === 'auto' ? copy.autoFraming : copy.currentFraming}
               </button>
             ))}
-          </div>
+          </OptionGroup>
         )}
         {postcard && (
           // The illustrated scenes: the four watercolour horizons, and the nocturne's lamplit town.
-          <div
-            role="group"
-            aria-label={copy.horizon}
-            className={style === 'illustrated' ? 'segmented five' : 'segmented four'}
-          >
+          <OptionGroup label={copy.horizon} className={style === 'illustrated' ? 'five' : 'four'}>
             {HORIZON_VARIANTS.map((value) => (
               <button
                 key={value}
@@ -375,13 +364,26 @@ function MomentImageContent({
                 {copy.nocturne}
               </button>
             )}
-          </div>
+          </OptionGroup>
         )}
         {style === 'illustrated' && !nocturneOffered && (
           <p className="moment-style-note">{copy.nocturneDaylight}</p>
         )}
+        {postcard && (
+          <label className="moment-field moment-check">
+            <input
+              type="checkbox"
+              checked={clearSkyImage}
+              onChange={(event) => {
+                setStatus('drawing');
+                setClearSkyImage(event.target.checked);
+              }}
+            />
+            {copy.clearSkyImage}
+          </label>
+        )}
         {style === 'illustrated' && (
-          <label className="moment-field">
+          <label className="moment-field moment-check">
             <input
               type="checkbox"
               checked={illustrationLabels}
@@ -421,7 +423,7 @@ function MomentImageContent({
                 <option value="light">{moonCopy.light}</option>
               </select>
             </label>
-            <label className="moment-field">
+            <label className="moment-field moment-check">
               <input
                 type="checkbox"
                 checked={moonSettings.earthshine}
@@ -474,7 +476,7 @@ function MomentImageContent({
         )}
         {exportable && (
           <a
-            className="secondary-button"
+            className="primary-button"
             href={exportable.lease.url}
             download={exportable.output.filename}
             onClick={(event) => {

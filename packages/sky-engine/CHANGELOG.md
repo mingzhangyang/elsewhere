@@ -29,6 +29,19 @@ each version is distributed as a GitHub Release tagged `sky-engine-v<version>` (
   distance, crowding around a downtown and its landmark tower and opening onto parks between, with trees and lamps on the quay, windows lit from dusk on, and the city's light
   broken on the river. `loadLandscape` is no longer called for the city, and the optional landscape
   archive ships only the mountain artwork.
+- **Every place has its own mountains and headland.** `paintIllustrationPanel` (and
+  `advanced.drawIllustration`) without `landscapeArt` now paints `mountains` and the headland of
+  `sea` from the seed of the place: an eroded range with ridges, snow by season, a lake or wooded
+  foothills, and cliffs of one of several kinds of rock, all lit from the side of the real Sun or
+  Moon. Before, the mountains were left out and the headland was a simpler one.
+  `renderIllustration` is unchanged: it still needs artwork for `mountains`.
+- **Repainted skies and land.** Clouds are lighter, with the sky showing through; the ridge is a
+  countryside of fields, hedges and woods; the city is crowded with roofs behind its quay; the
+  nocturne has varied houses, a second row of roofs, a paved square and a lamp with a bench in front.
+  The paper grain is fainter. Calculated positions, and what is drawn over the clouds, are unchanged.
+- The painting is larger: the lite module is now about 292 KB raw (97 KB gzip) and the full one 494 KB
+  (146 KB gzip). Raw size limits are raised to 300,000 bytes (lite) and 430,000 bytes (npm archive);
+  both gzip limits are unchanged.
 - Mountain artwork takes the sky's light: a wash of the horizon's colour, stronger in the
   distance and in twilight, joins the pictured land to the painted sky.
 

@@ -1,12 +1,7 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { seededRandom } from '../src/lib/random';
 import { altocumulus, cirrus, cloudSheet, cumulus, overcastDeckOpacity, stratus } from '../src/moment/clouds';
-import {
-  cloudFieldLuminance,
-  createCloudField,
-  rasterCloudOpacity,
-  sampleCloudField,
-} from '../src/moment/cloudField';
+import { cloudFieldLuminance, createCloudField, sampleCloudField } from '../src/moment/cloudField';
 import { blob, mark, noise1, paletteFor } from '../src/moment/paint';
 import type { CloudLight } from '../src/moment/clouds';
 
@@ -59,7 +54,38 @@ function recordingCanvas() {
 
 const palette = paletteFor(-5, 0.9);
 
+/** A canvas that keeps the pictures worked out for it, so their pixels can be read. */
+function pictures() {
+  const images: ImageData[] = [];
+  vi.stubGlobal('document', undefined);
+  vi.stubGlobal(
+    'OffscreenCanvas',
+    class {
+      getContext = () => ({
+        createImageData: (width: number, height: number) => ({
+          width,
+          height,
+          data: new Uint8ClampedArray(width * height * 4),
+        }),
+        putImageData: (image: ImageData) => images.push(image),
+      });
+    },
+  );
+  const calls: string[] = [];
+  const canvas = new Proxy(
+    {},
+    {
+      get: (_target, name) => (name === 'canvas' ? { width: 1200 } : () => calls.push(String(name))),
+      set: () => true,
+    },
+  ) as CanvasRenderingContext2D;
+  const alphas = (image: ImageData) => Array.from(image.data).filter((_, i) => i % 4 === 3);
+  return { canvas, images, calls, alphas };
+}
+
 describe('illustrated postcard watercolor cloud treatment', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
   it('keeps brush paths deterministic without temporary midpoint or affine arrays', () => {
     const a = recordingCanvas();
     const b = recordingCanvas();
@@ -109,30 +135,24 @@ describe('illustrated postcard watercolor cloud treatment', () => {
     expect(samples.every((alpha) => Number.isFinite(alpha) && alpha >= 0 && alpha <= 1)).toBe(true);
   });
 
-  it('rasterizes seeded clouds with the same continuous density and bounded interpolation error', () => {
-    const columns = 177;
-    const rows = 98;
+  it('keeps a heaped cloud light: the sky shows through its thickest paint', () => {
     for (const seed of [163, 2026, 78121]) {
-      const field = createCloudField(seededRandom(seed), 2);
-      const exponential = vi.spyOn(Math, 'exp');
-      const raster = rasterCloudOpacity(field, columns, rows);
-      expect(exponential).toHaveBeenCalledTimes(field.masses.length * (columns + rows));
-      exponential.mockRestore();
-      expect(raster).toEqual(rasterCloudOpacity(field, columns, rows));
-      let maxError = 0;
-      let totalError = 0;
-      for (let j = 0; j < rows; j++) {
-        const v = -1.9 + (j + 0.5) * (2.54 / rows);
-        for (let i = 0; i < columns; i++) {
-          const u = -2.33 + (i + 0.5) * (4.66 / columns);
-          const expected = sampleCloudField(field, u, v);
-          const error = Math.abs(raster[j * columns + i] / 255 - expected);
-          maxError = Math.max(maxError, error);
-          totalError += error;
-        }
-      }
-      expect(maxError).toBeLessThan(0.03);
-      expect(totalError / raster.length).toBeLessThan(0.003);
+      const { canvas, images, calls, alphas } = pictures();
+      cumulus(canvas, 480, 320, 105, palette, light, seededRandom(seed), 2);
+      expect(images).toHaveLength(1);
+      expect(calls.filter((name) => name === 'drawImage')).toHaveLength(1);
+      const [image] = images;
+      const paint = alphas(image);
+      expect(Math.max(...paint)).toBeGreaterThan(0.5 * 255);
+      expect(Math.max(...paint)).toBeLessThan(0.82 * 255);
+      // It never reaches the edge of its picture, which would cut it off in a straight line.
+      const { width, height } = image;
+      const border = paint.filter((_, i) => {
+        const x = i % width,
+          y = Math.floor(i / width);
+        return x === 0 || x === width - 1 || y === 0 || y === height - 1;
+      });
+      expect(Math.max(...border)).toBeLessThan(3);
     }
   });
 
@@ -151,28 +171,29 @@ describe('illustrated postcard watercolor cloud treatment', () => {
     expect(first.operations.some((op) => op.includes('rgba('))).toBe(true);
   });
 
-  it('uses translucent, nonparallel veils rather than a row of shaded spheres', () => {
-    const record = recordingCanvas();
+  it('uses translucent veils without an outline rather than a row of shaded spheres', () => {
+    const { canvas, images, calls, alphas } = pictures();
     const random = seededRandom(86);
-    stratus(record.canvas, 600, 430, 450, palette, light, random, 0.8);
-    altocumulus(record.canvas, 600, 240, 34, palette, light, random);
-    expect(record.stackDepth()).toBe(0);
-    expect(record.operations.filter((x) => x.startsWith('quadraticCurveTo:')).length).toBeGreaterThan(20);
-    expect(record.operations.filter((x) => x.startsWith('ellipse:'))).toHaveLength(0);
-    expect(record.operations.some((x) => x.includes('rgba('))).toBe(true);
+    stratus(canvas, 600, 430, 450, palette, light, random, 0.8);
+    altocumulus(canvas, 600, 240, 34, palette, light, random);
+    cirrus(canvas, 550, 165, 390, palette, light, random);
+    expect(images.length).toBeGreaterThanOrEqual(3);
+    for (const image of images) expect(Math.max(...alphas(image))).toBeLessThan(0.62 * 255);
+    for (const name of ['ellipse', 'arc', 'stroke']) expect(calls).not.toContain(name);
+    expect(calls.filter((name) => name === 'save')).toHaveLength(
+      calls.filter((name) => name === 'restore').length,
+    );
   });
 
-  it('uses sparse cirrus and a bounded number of overcast veils', () => {
-    const record = recordingCanvas();
-    const random = seededRandom(163);
-    cirrus(record.canvas, 550, 165, 390, palette, light, random);
-    const fills = () =>
-      record.operations.filter((x) => x.startsWith('fill:') || x.startsWith('fillRect:')).length;
-    const beforeSheet = fills();
-    cloudSheet(record.canvas, 1200, 0, 780, palette, light, random, 1);
-    const afterSheet = fills();
-    expect(record.stackDepth()).toBe(0);
-    expect(afterSheet - beforeSheet).toBe(4); // one continuous deck + three translucent veils
+  it('closes the sky only under full cover, and leaves a broken deck thin', () => {
+    const thickest = (cover: number) => {
+      const { canvas, images, alphas } = pictures();
+      cloudSheet(canvas, 1200, 0, 780, palette, light, seededRandom(163), cover);
+      expect(images).toHaveLength(1);
+      return Math.max(...alphas(images[0])) / 255;
+    };
+    expect(thickest(1)).toBeGreaterThan(0.9);
+    expect(thickest(0.6)).toBeLessThan(0.5);
   });
 
   it('adds a continuous overcast deck only for dense reported cover', () => {
@@ -187,10 +208,10 @@ describe('illustrated postcard watercolor cloud treatment', () => {
   it('shades the crown and underside using the vertical component of light', () => {
     const above = { ...light, x: 0, y: -1, backlit: 0 };
     const below = { ...light, x: 0, y: 1, backlit: 0 };
-    const upperFromAbove = cloudFieldLuminance(0, -0.8, 0.6, 0, 0, 0.35, above);
-    const upperFromBelow = cloudFieldLuminance(0, -0.8, 0.6, 0, 0, 0.35, below);
-    const lowerFromAbove = cloudFieldLuminance(0, 0.3, 0.6, 0, 0, -0.35, above);
-    const lowerFromBelow = cloudFieldLuminance(0, 0.3, 0.6, 0, 0, -0.35, below);
+    const upperFromAbove = cloudFieldLuminance(-0.8, 0, 0.35, 0, above);
+    const upperFromBelow = cloudFieldLuminance(-0.8, 0, 0.35, 0, below);
+    const lowerFromAbove = cloudFieldLuminance(0.3, 0, -0.35, 0, above);
+    const lowerFromBelow = cloudFieldLuminance(0.3, 0, -0.35, 0, below);
     expect(upperFromAbove).toBeGreaterThan(upperFromBelow);
     expect(lowerFromBelow).toBeGreaterThan(lowerFromAbove);
     expect(upperFromAbove).not.toBe(upperFromBelow);

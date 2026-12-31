@@ -103,12 +103,6 @@ describe('valley foreground coverage', () => {
     expect(fills).toBeGreaterThan(500);
   });
 
-  it('does not draw backing when artwork is unavailable', () => {
-    const ctx = draw({ landscapeArt: null });
-    expect(ctx.drawImage).not.toHaveBeenCalled();
-    expect(ctx.restore).toHaveBeenCalledOnce();
-  });
-
   it('does not draw artwork or backing when the ground is outside the image', () => {
     for (const horizonY of [1500, 1600]) {
       const ctx = draw({ horizonY });

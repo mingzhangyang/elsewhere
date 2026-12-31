@@ -37,9 +37,6 @@ vi.mock('../src/moment/postcard', () => ({
     return { toBlob: (done: (blob: Blob | null) => void) => pending.push(done) };
   },
 }));
-vi.mock('../src/moment/landscapeArt', () => ({
-  loadLandscapeArt: vi.fn(async () => new Image()),
-}));
 const { default: MomentImage } = await import('../src/components/MomentImage');
 
 let created: string[] = [];

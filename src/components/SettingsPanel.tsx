@@ -53,7 +53,7 @@ export default function SettingsPanel({
           <span>{t.clearSky}</span>
           <span className="switch" />
         </button>
-        <p className="muted" id="clear-sky-note">
+        <p className="setting-note" id="clear-sky-note">
           {t.clearSkyNote}
         </p>
         {LAYERS.map((key) => (
@@ -76,7 +76,7 @@ export default function SettingsPanel({
           <span>{t.moonDisplayAid}</span>
           <span className="switch" />
         </button>
-        <p className="muted" id="moon-display-aid-note">
+        <p className="setting-note" id="moon-display-aid-note">
           {t.moonDisplayAidNote}
         </p>
       </div>
@@ -91,7 +91,7 @@ export default function SettingsPanel({
           <span>{t.reduceMotion}</span>
           <span className="switch" />
         </button>
-        {systemMotion && <p className="muted">{t.systemMotion}</p>}
+        {systemMotion && <p className="setting-note">{t.systemMotion}</p>}
         <label className="quality-setting">
           {t.quality}
           <select value={preferences.quality} onChange={choose('quality')}>
@@ -118,7 +118,7 @@ export default function SettingsPanel({
             <option value="ridge">{t.horizonOptions.ridge}</option>
           </select>
         </label>
-        <p className="muted">{t.appearanceNote}</p>
+        <p className="setting-note">{t.appearanceNote}</p>
       </div>
       <div className="setting-group">
         <h3>{t.language}</h3>

@@ -3,7 +3,7 @@ import type { Star } from '../types';
 import type { StarCatalog } from '../domain/stars';
 import { planetVisibilityFactors, starVisibilityFactors } from '../domain/starVisibility';
 import { seededRandom } from '../lib/random';
-import { type Rgb, TAU, clamp01, css, glowAt, hex, mix } from './paint';
+import { type Rgb, TAU, clamp01, css, deepen, glowAt, hex, lerp, mark, mix, washAt } from './paint';
 import { label, paintMoon, paintPatternLines, type IllustrationText, type ToCanvas } from './illustration';
 import { landscapeSeason } from './seasons';
 import type { RenderContext2D } from './scratchCanvas';
@@ -220,7 +220,9 @@ export function drawNocturne(
   // Use a distant finite horizon on the correct side of the frame for the sky gradient.
   const horizonY = horizon.front ? horizon.y : height * (view.altitude > 0 ? 1000 : -1000);
   const degPx = horizon.front && oneDegree.front ? Math.max(0.5, horizonY - oneDegree.y) : 0.5;
-  const baseY = horizonY + 0.9 * degPx;
+  // The far side of the square lies well below the horizon, so its houses can stand several storeys
+  // tall while their roofs stay under the limit. A shallow strip of ground brings it closer up.
+  const baseY = horizonY + Math.max(0.9, Math.min(3.3, ((height - horizonY) * 0.34) / degPx)) * degPx;
   const sceneryShown = horizon.front && horizonY < height + 10 * unit && baseY > -10 * unit;
   const season = landscapeSeason(snapshot);
   const precipitating = weather.precipitation > 0.05;
@@ -260,25 +262,30 @@ export function drawNocturne(
   ctx.fillRect(0, glowTop, width, 262 * unit);
   // Cloud: a light veil, and soft masses where an illustrative field falls under the cover.
   const field = valueNoise(seed + 29);
+  const moonUp = sky.moon.visible && sky.moon.illumination > 0.2;
   const cloudAt = (x: number, y: number) => {
     if (cover < 0.05 || y > skyBottom) return 0;
     const n = field(x / (260 * unit), y / (170 * unit)) * 0.7 + field(x / (90 * unit), y / (70 * unit)) * 0.3;
     return clamp01((cover * 1.08 - n) * 4);
   };
   if (cover > 0.05) {
-    ctx.fillStyle = css(mix(P.upper, hex('#3b5370'), 0.5), cover * 0.2);
+    ctx.fillStyle = css(mix(P.lower, hex('#6f86a8'), 0.4), cover * 0.16);
     ctx.fillRect(0, 0, width, skyBottom);
-    const body = mix(mix(P.upper, hex('#46566e'), 0.55), P.horizon, 0.15);
-    const step = 36 * unit;
+    // Thin cloud, paler than the sky behind it: the town and the Moon light it a little.
+    const step = 26 * unit;
+    const pale = hex(moonUp ? '#b9cbe2' : '#8fa9c6');
     for (let y = 0; y < skyBottom; y += step)
       for (let x = 0; x < width + step; x += step) {
         const c = cloudAt(x, y);
-        if (c > 0.05) glowAt(ctx, x, y, step * 1.9, body, 0.42 * c);
+        if (c > 0.05) washAt(ctx, x, y, step * 1.7, 1.8, mix(skyAt(y), pale, 0.34), 0.17 * c);
       }
   }
   const moonAt = sky.moon.visible ? toCanvas(sky.moon.altitude, sky.moon.azimuth) : null;
   const moon = moonAt && inView(moonAt, 120) ? moonAt : null;
-  if (moon) glowAt(ctx, moon.x, moon.y, 420 * unit, hex('#cfe8e0'), 0.32 * sky.moon.illumination);
+  if (moon) {
+    glowAt(ctx, moon.x, moon.y, 520 * unit, hex('#a9cbe0'), 0.16 * sky.moon.illumination);
+    glowAt(ctx, moon.x, moon.y, 210 * unit, hex('#dcebdc'), 0.2 * sky.moon.illumination);
+  }
   // A fine grain in the sky's own blues, never star-like.
   const grain = seededRandom(seed + 61);
   const grains = Math.round(0.008 * (width / unit) * (skyBottom / unit));
@@ -413,42 +420,90 @@ export function drawNocturne(
   if (sceneryShown) {
     const haze = (c: Rgb, t: number) => mix(c, P.horizon, t);
     const roofCap = snowy ? hex('#dfe9f2') : null;
+    const limit = horizonY - NOCTURNE_ROOF_TOP * degPx;
+    const roofTone = (c: Rgb) => (roofCap ? mix(roofCap, c, 0.3) : c);
+    // The streets behind: a second line of roofs and chimneys, half lost in the lamplit air.
+    const behind = seededRandom(placeSeed + 19);
+    const farRoof = mix(mix(P.wallDark, P.horizon, 0.42), P.lamp, 0.05);
+    for (let x = -20 * unit; x < width; ) {
+      const w = (34 + behind() * 56) * unit;
+      const eave = horizonY - (0.55 + behind() * 0.7) * degPx;
+      const ridge = Math.max(limit, eave - (0.35 + behind() * 0.4) * degPx);
+      ctx.fillStyle = css(farRoof);
+      ctx.beginPath();
+      ctx.moveTo(x, baseY);
+      ctx.lineTo(x, eave);
+      ctx.lineTo(x + w * (0.12 + behind() * 0.3), ridge);
+      ctx.lineTo(x + w * (0.6 + behind() * 0.3), ridge);
+      ctx.lineTo(x + w, eave);
+      ctx.lineTo(x + w, baseY);
+      ctx.fill();
+      if (behind() < 0.6)
+        ctx.fillRect(x + w * 0.3, Math.max(limit, ridge - 0.22 * degPx), 4 * unit, 0.4 * degPx);
+      x += w * 0.94;
+    }
+    const tall = baseY - horizonY;
     let x0 = -10 * unit;
     while (x0 < width + 10 * unit) {
-      const bw = (50 + town() * 70) * unit;
-      const roof = horizonY - (0.35 + town() * 0.4) * degPx;
-      const wallC = haze(mix(P.wall, P.wallDark, town() * 0.5), 0.1);
+      const bw = (54 + town() * 62) * unit;
+      const rise = town();
+      const shape = town();
+      const tint = town();
+      const roof = horizonY - Math.min(1.15 * degPx, (0.1 + rise * 1.35) * degPx) + tall * 0.3 * (1 - rise);
+      const wallC = haze(
+        mix(
+          mix(P.wall, P.wallDark, 0.1 + town() * 0.45),
+          hex(tint < 0.3 ? '#3f5fa6' : tint < 0.5 ? '#6a7fb4' : '#2f9aa0'),
+          0.28,
+        ),
+        0.06,
+      );
       ctx.fillStyle = css(wallC);
       ctx.fillRect(x0, roof, bw + 1, baseY - roof);
-      // a mansard roof, never above the roof limit
-      const capTop = Math.max(horizonY - NOCTURNE_ROOF_TOP * degPx, roof - 0.3 * degPx);
-      ctx.fillStyle = css(roofCap ? mix(roofCap, P.wallDark, 0.25) : haze(mix(P.wallDark, P.ink, 0.45), 0.2));
+      // Chimneys first, then a mansard, a hipped or a gabled roof, never above the roof limit.
+      const capTop = Math.max(limit, roof - (0.5 + 0.45 * town()) * degPx);
+      const roofC = roofTone(haze(mix(P.wallDark, P.ink, 0.34 + 0.2 * town()), 0.12));
+      ctx.fillStyle = css(mix(roofC, P.ink, 0.25));
+      const stack = Math.max(limit, capTop - 0.2 * degPx);
+      ctx.fillRect(x0 + bw * (0.18 + town() * 0.2), stack, 5 * unit, roof - stack);
+      if (town() < 0.5) ctx.fillRect(x0 + bw * 0.74, stack, 5 * unit, roof - stack);
+      ctx.fillStyle = css(roofC);
       ctx.beginPath();
-      ctx.moveTo(x0, roof + 2 * unit);
-      ctx.lineTo(x0 + 6 * unit, capTop);
-      ctx.lineTo(x0 + bw - 6 * unit, capTop);
-      ctx.lineTo(x0 + bw, roof + 2 * unit);
+      ctx.moveTo(x0 - 1.5 * unit, roof + 2 * unit);
+      if (shape < 0.4) {
+        ctx.lineTo(x0 + 6 * unit, capTop);
+        ctx.lineTo(x0 + bw - 6 * unit, capTop);
+      } else if (shape < 0.72) {
+        ctx.lineTo(x0 + bw * 0.24, capTop);
+        ctx.lineTo(x0 + bw * 0.76, capTop);
+      } else ctx.lineTo(x0 + bw * 0.5, capTop);
+      ctx.lineTo(x0 + bw + 1.5 * unit, roof + 2 * unit);
       ctx.fill();
+      // Shade under the eave, and a course of paler stone along the foot.
+      ctx.fillStyle = css(P.ink, 0.28);
+      ctx.fillRect(x0, roof + 2 * unit, bw, 2.4 * unit);
+      ctx.fillStyle = css(deepen(wallC, 0.32), 0.7);
+      ctx.fillRect(x0, baseY - 5 * unit, bw, 5 * unit);
       // windows: a dark frame, then a warm pane deepening to red-brown at its edges
-      const cols = Math.max(2, Math.floor(bw / (17 * unit)));
-      const rows = Math.max(1, Math.floor((baseY - roof - 14 * unit) / (15 * unit)));
+      const cols = Math.max(2, Math.floor(bw / (19 * unit)));
+      const rows = Math.max(1, Math.floor((baseY - roof - 12 * unit) / (17 * unit)));
       for (let f = 0; f < rows; f++)
         for (let c = 0; c < cols; c++) {
           const wx = x0 + ((c + 0.5) / cols) * bw - 3 * unit;
-          const wy = roof + 8 * unit + f * 15 * unit;
+          const wy = roof + 8 * unit + f * 17 * unit;
           if (wy + 8 * unit > baseY - 2 * unit) continue;
-          const lit = windowLight() < 0.15 + 0.35 * night;
+          const lit = windowLight() < 0.16 + 0.3 * night;
           // Consume a fixed pair of draws even for an unlit pane.
           const brightPane = windowLight() < 0.3;
           ctx.fillStyle = css(mix(P.ink, P.wallDark, 0.3), 0.9);
           ctx.fillRect(wx - 1 * unit, wy - 1 * unit, 8 * unit, 11 * unit);
           if (lit) {
-            glowAt(ctx, wx + 3 * unit, wy + 5 * unit, 14 * unit, P.window, 0.3);
+            glowAt(ctx, wx + 3 * unit, wy + 5 * unit, 15 * unit, P.window, 0.34);
             ctx.fillStyle = css(P.windowDeep);
             ctx.fillRect(wx, wy, 6 * unit, 9 * unit);
             ctx.fillStyle = css(brightPane ? mix(P.window, P.lampCore, 0.5) : P.window);
             ctx.fillRect(wx + 1 * unit, wy + 1.5 * unit, 4 * unit, 6.5 * unit);
-            lights.push({ x: wx + 3 * unit, s: 0.25 });
+            if (f === rows - 1) lights.push({ x: wx + 3 * unit, s: 0.25 });
           } else {
             ctx.fillStyle = css(mix(P.wallDark, P.ink, 0.4));
             ctx.fillRect(wx, wy, 6 * unit, 9 * unit);
@@ -472,8 +527,8 @@ export function drawNocturne(
         );
       if (town() < 0.55) {
         const lx = x0 + bw * (0.2 + town() * 0.6),
-          ly = roof + (baseY - roof) * 0.45;
-        glowAt(ctx, lx, ly + 3 * unit, 46 * unit, hex('#e8d24a'), 0.55 * (0.4 + 0.6 * night));
+          ly = baseY - Math.min(26 * unit, (baseY - roof) * 0.55);
+        glowAt(ctx, lx, ly + 3 * unit, 44 * unit, hex('#e8c65a'), 0.42 * (0.4 + 0.6 * night));
         glowAt(ctx, lx, ly, 18 * unit, P.lamp, 0.8);
         glowAt(ctx, lx, ly, 5 * unit, P.lampCore, 1);
         lights.push({ x: lx, s: 0.7 });
@@ -515,7 +570,8 @@ export function drawNocturne(
       ctx.fillRect(towerX + dx * tw - 1.5 * unit, bodyTop + 0.12 * degPx, 3 * unit, 0.22 * degPx);
     }
     const clockY = bodyTop + 0.55 * degPx;
-    glowAt(ctx, towerX, clockY, 40 * unit, P.lamp, 0.6);
+    glowAt(ctx, towerX, clockY, 60 * unit, P.lamp, 0.3);
+    glowAt(ctx, towerX, clockY, 24 * unit, P.lamp, 0.5);
     ctx.fillStyle = css(P.lampCore);
     ctx.beginPath();
     ctx.arc(towerX, clockY, 0.34 * degPx, 0, TAU);
@@ -552,14 +608,22 @@ export function drawNocturne(
     square.addColorStop(1, css(far));
     ctx.fillStyle = square;
     ctx.fillRect(0, baseY + 3 * unit, width, height - baseY);
-    const stones = Math.round(0.0042 * (width / unit) * (Math.max(0, height - baseY) / unit));
-    for (let i = 0; i < stones; i++) {
-      const y = baseY + 3 * unit + Math.pow(random(), 0.9) * (height - baseY);
-      const depth = clamp01((y - baseY) / Math.max(1, height - baseY));
-      ctx.fillStyle = css(jitter(mix(near, far, depth), random, 22), 0.5);
-      ctx.beginPath();
-      ctx.ellipse(random() * width, y, (2 + depth * 8) * unit, (0.8 + depth * 2.4) * unit, 0, 0, TAU);
-      ctx.fill();
+    // Setts laid in arcs that open toward the viewer, a little uneven in height and colour.
+    const deepest = Math.max(1, height - baseY);
+    for (let y = baseY + 6 * unit, course = 0; y < height + 8 * unit; course++) {
+      const depth = clamp01((y - baseY) / deepest);
+      const size = (3 + depth * 15) * unit;
+      const bow = size * 0.9;
+      for (let x = -size * random(); x < width + size; x += size * (1.5 + random() * 0.5)) {
+        if (random() < 0.3) continue;
+        const arch = Math.sin(((x / width) * 8 + (course % 2) * 0.5) * Math.PI) * bow;
+        const tone = jitter(mix(near, far, depth), random, 15);
+        ctx.fillStyle = css(random() < 0.4 ? mix(tone, P.horizon, 0.22) : deepen(tone, 0.16), 0.42);
+        ctx.beginPath();
+        mark(ctx, x, y + arch, size * 1.35, size * (0.2 + 0.08 * random()), 0, -size * 0.06);
+        ctx.fill();
+      }
+      y += size * 0.72;
     }
     if (!wet && !snowy && season === 'autumn') {
       for (let i = 0; i < 500; i++) {
@@ -586,9 +650,10 @@ export function drawNocturne(
     for (let x = width * (0.08 + town() * 0.1); x < width; x += width * (0.22 + town() * 0.1)) {
       if (Math.abs(x - towerX) > 40 * unit) lampXs.push(x);
     }
-    const lampTop = baseY - 2.6 * degPx;
+    const lampTop = baseY - Math.max(2.6 * degPx, Math.min(3.4 * degPx, 58 * unit));
     for (const lx of lampXs) {
-      glowAt(ctx, lx, lampTop, 70 * unit, P.lamp, 0.45);
+      glowAt(ctx, lx, lampTop, 130 * unit, P.lamp, 0.13);
+      glowAt(ctx, lx, lampTop, 46 * unit, P.lamp, 0.34);
       lights.push({ x: lx, s: 0.9 });
     }
 
@@ -599,7 +664,7 @@ export function drawNocturne(
     const leafy = season !== 'winter';
     for (let x = width * 0.03; x < width; x += (55 + grove() * 90) * unit) {
       if (grove() < 0.25 || Math.abs(x - towerX) < 60 * unit) continue;
-      const h = (2 + grove() * 1.6) * degPx;
+      const h = Math.max((2 + grove() * 1.6) * degPx, (baseY - horizonY) * (1 + grove() * 0.45));
       const by = baseY + 1 * unit;
       const crownY = by - h * 0.45;
       branch(ctx, x, by, by - crownY, -Math.PI / 2 + (grove() - 0.5) * 0.08, 2.4 * unit, 0, grove, [], ink);
@@ -664,7 +729,16 @@ export function drawNocturne(
             (0.7 - t * 0.5) * Math.min(1, light.s + 0.3),
           );
         }
-      } else if (!snowy && light.s > 0.5) glowAt(ctx, light.x, baseY + 14 * unit, 60 * unit, P.window, 0.16);
+      } else if (light.s > 0.5)
+        washAt(
+          ctx,
+          light.x,
+          baseY + 16 * unit,
+          34 * unit,
+          3.2,
+          snowy ? P.lampCore : P.window,
+          (snowy ? 0.2 : 0.16) * (0.4 + light.s * 0.6),
+        );
     }
     if (wet && moon) {
       for (let i = 0; i < 40; i++) {
@@ -683,6 +757,8 @@ export function drawNocturne(
     }
   }
 
+  if (sceneryShown && height - baseY > 150 * unit) paintForeground();
+
   // 7. Every calculated object above the rooftops again, over the trees and the spire.
   stamp(true);
 
@@ -691,5 +767,128 @@ export function drawNocturne(
     const needsSpace = sceneryShown && y + size * 1.3 > horizonY - 2 * degPx;
     const at = needsSpace && above !== undefined ? above - size * 1.25 : y;
     if (inView({ x, y: at, front: true }, 0)) label(ctx, name, x, at, size, font, false);
+  }
+
+  /** The near corner of the square: one tall lamp, a bench in its light, and whoever sits there. */
+  function paintForeground() {
+    const corner = seededRandom(placeSeed + 23);
+    const left = corner() < 0.5;
+    const deep = height - baseY;
+    const foot = baseY + deep * 0.66;
+    const x = width * (left ? 0.13 + corner() * 0.08 : 0.79 + corner() * 0.08);
+    // The lamp stays under the roof limit, like the town.
+    const h = Math.min(foot - horizonY + 1.6 * degPx, 330 * unit);
+    const headY = foot - h;
+    const into = left ? 1 : -1;
+    const iron = mix(P.ink, P.wallDark, 0.12);
+    // Its light on the stones, and the soft shadows it throws.
+    washAt(ctx, x + into * 14 * unit, foot + 4 * unit, 96 * unit, 2.7, P.lamp, snowy ? 0.26 : 0.3);
+    washAt(ctx, x, foot, 44 * unit, 2.4, P.lampCore, 0.2);
+    ctx.fillStyle = css(iron);
+    ctx.beginPath();
+    ctx.moveTo(x - 9 * unit, foot + 3 * unit);
+    ctx.lineTo(x - 5.5 * unit, foot - 16 * unit);
+    ctx.lineTo(x - 2.2 * unit, foot - 30 * unit);
+    ctx.lineTo(x - 1.7 * unit, headY + 22 * unit);
+    ctx.lineTo(x + 1.7 * unit, headY + 22 * unit);
+    ctx.lineTo(x + 2.2 * unit, foot - 30 * unit);
+    ctx.lineTo(x + 5.5 * unit, foot - 16 * unit);
+    ctx.lineTo(x + 9 * unit, foot + 3 * unit);
+    ctx.fill();
+    ctx.fillRect(x - 9 * unit, headY + 34 * unit, 18 * unit, 1.8 * unit);
+    glowAt(ctx, x, headY + 10 * unit, 190 * unit, P.lamp, 0.16);
+    glowAt(ctx, x, headY + 10 * unit, 62 * unit, P.lamp, 0.4);
+    // The lantern: four panes under a small roof.
+    ctx.fillStyle = css(P.lampCore);
+    ctx.beginPath();
+    ctx.moveTo(x - 6.5 * unit, headY + 22 * unit);
+    ctx.lineTo(x - 9.5 * unit, headY + 2 * unit);
+    ctx.lineTo(x + 9.5 * unit, headY + 2 * unit);
+    ctx.lineTo(x + 6.5 * unit, headY + 22 * unit);
+    ctx.fill();
+    ctx.fillStyle = css(iron);
+    ctx.beginPath();
+    ctx.moveTo(x - 12 * unit, headY + 3 * unit);
+    ctx.lineTo(x - 3 * unit, headY - 6 * unit);
+    ctx.lineTo(x, headY - 12 * unit);
+    ctx.lineTo(x + 3 * unit, headY - 6 * unit);
+    ctx.lineTo(x + 12 * unit, headY + 3 * unit);
+    ctx.fill();
+    ctx.fillRect(x - 7.5 * unit, headY + 21 * unit, 15 * unit, 2.6 * unit);
+    ctx.fillRect(x - 0.7 * unit, headY + 2 * unit, 1.4 * unit, 20 * unit);
+
+    // The bench, side to side, its seat and back catching the light.
+    const bw = 92 * unit,
+      seat = foot + 4 * unit - 24 * unit,
+      bx = x + into * 34 * unit - (left ? 0 : bw);
+    ctx.fillStyle = css(P.ink, 0.35);
+    ctx.beginPath();
+    mark(ctx, bx + bw / 2 + into * 10 * unit, foot + 8 * unit, bw * 1.3, 5 * unit);
+    ctx.fill();
+    ctx.fillStyle = css(iron);
+    for (const t of [0.08, 0.92]) {
+      ctx.fillRect(bx + bw * t - 1.6 * unit, seat - 24 * unit, 3.2 * unit, 50 * unit);
+    }
+    const slat = mix(hex('#8a5a3c'), P.wallDark, 0.42);
+    for (const [dy, thick] of [
+      [-22, 5],
+      [-14, 5],
+      [0, 5.5],
+    ]) {
+      ctx.fillStyle = css(slat);
+      ctx.fillRect(bx, seat + dy * unit, bw, thick * unit);
+      ctx.fillStyle = css(snowy && dy === 0 ? hex('#dfe9f2') : mix(slat, P.lamp, 0.55), 0.75);
+      ctx.fillRect(bx, seat + dy * unit, bw, (snowy && dy === 0 ? 3 : 1.4) * unit);
+    }
+
+    // A cat, looking at the sky as well.
+    const cx = bx + bw * (left ? 0.7 : 0.3),
+      s = 15 * unit;
+    ctx.fillStyle = css(mix(P.ink, hex('#1d2438'), 0.5));
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.62, seat + 1 * unit);
+    ctx.bezierCurveTo(
+      cx - s * 0.75,
+      seat - s * 0.9,
+      cx - s * 0.3,
+      seat - s * 1.25,
+      cx - s * 0.12,
+      seat - s * 1.5,
+    );
+    ctx.lineTo(cx + s * 0.34, seat - s * 1.5);
+    ctx.bezierCurveTo(cx + s * 0.4, seat - s, cx + s * 0.5, seat - s * 0.4, cx + s * 0.5, seat + 1 * unit);
+    ctx.fill();
+    ctx.beginPath();
+    ctx.ellipse(cx + s * 0.13, seat - s * 1.72, s * 0.4, s * 0.36, -0.2 * into, 0, TAU);
+    ctx.fill();
+    for (const ear of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(cx + s * (0.13 + ear * 0.36), seat - s * 1.84);
+      ctx.lineTo(cx + s * (0.13 + ear * 0.31), seat - s * 2.3);
+      ctx.lineTo(cx + s * (0.13 + ear * 0.02), seat - s * 2.02);
+      ctx.fill();
+    }
+    ctx.strokeStyle = css(mix(P.ink, hex('#1d2438'), 0.5));
+    ctx.lineWidth = s * 0.2;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - s * 0.5, seat - s * 0.1);
+    ctx.bezierCurveTo(
+      cx - s * 1.1,
+      seat + s * 0.1,
+      cx - s * 0.9,
+      seat + s * 1.0,
+      cx - s * 0.6,
+      seat + s * 0.8,
+    );
+    ctx.stroke();
+    // Lamplight along the side of it that faces the lamp.
+    ctx.strokeStyle = css(P.lamp, 0.7);
+    ctx.lineWidth = 1.2 * unit;
+    ctx.beginPath();
+    const edge = cx + s * (left ? -0.52 : 0.46);
+    ctx.moveTo(edge, seat - s * 0.3);
+    ctx.lineTo(lerp(edge, cx + s * 0.1, 0.42), seat - s * 1.3);
+    ctx.stroke();
   }
 }

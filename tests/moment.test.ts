@@ -12,7 +12,7 @@ import {
 import { wrap } from '../src/moment/postcard';
 import { momentImageSnapshot } from '../src/moment/imageWeather';
 import { landscapeSeason } from '@orangely/sky-engine/internal/moment/seasons';
-import { landscapeLight } from '../src/moment/landscapeArt';
+import { landscapeLight } from '@orangely/sky-engine/internal/moment/seasons';
 import { drawIllustration } from '@orangely/sky-engine/internal/moment/illustration';
 import { defaultWeatherValues } from '../src/domain/weather';
 import { ridgeAltitude, ridgeHeight, RIDGE_RADIUS } from '@orangely/sky-engine/internal/moment/ridge';
@@ -318,6 +318,7 @@ describe('the illustrated sky follows the layers and visibility', () => {
     labels: boolean,
     horizon: HorizonVariant = 'ridge',
     cloud = 0,
+    artwork = true,
   ) => {
     const sky = calculateSky(NEW_YORK, new Date(instant));
     painted.length = 0;
@@ -354,7 +355,7 @@ describe('the illustrated sky follows the layers and visibility', () => {
       horizon,
       { object: (object) => object.name, pattern: (id) => id },
       'sans-serif',
-      horizon !== 'ridge' ? ({ naturalWidth: 960, naturalHeight: 496 } as HTMLImageElement) : null,
+      artwork && horizon !== 'ridge' ? ({ naturalWidth: 960, naturalHeight: 496 } as HTMLImageElement) : null,
     );
     return { ...calls, horizonY: toCanvas(0, view.heading).y, sky, toCanvas };
   };
@@ -394,6 +395,15 @@ describe('the illustrated sky follows the layers and visibility', () => {
       // The layers, trees, grass and figures (by the sea, a headland): many marks, all inside it.
       if (horizon === 'mountains') expect(ground[0].drawnInside).toBe(2);
       else expect(ground[0].drawnInside, horizon).toBeGreaterThan(horizon === 'sea' ? 0 : 50);
+    }
+  });
+  it('paints the mountains and the headland itself, under the same clip, when it is given no artwork', () => {
+    for (const horizon of ['mountains', 'sea'] as const) {
+      const view = { heading: 190, altitude: 12, fov: 66 };
+      const { clips, horizonY } = draw(night, view, true, horizon, 0, false);
+      const ground = clips.filter((clip) => clip.y > horizonY && clip.y < horizonY + 2);
+      expect(ground, horizon).toHaveLength(1);
+      expect(ground[0].drawnInside, horizon).toBeGreaterThan(50);
     }
   });
   it('letters a name above its object when below would fall on the land', () => {

@@ -214,6 +214,16 @@ Linux, Node 22, Playwright 1.65 with the preinstalled Chromium (software GL). 39
 - The Cloud Field unit tests check reproducibility, soft transparent edges and balanced Canvas state.
 - Browser artwork screenshots must still be reviewed manually for visual quality.
 
+## Interface polish and repainted landscapes (December 31, 2026)
+
+- **Land of a place.** `packages/sky-engine/test/placeLandscapes.test.ts` paints each horizon without artwork and checks that one place and hour always give the same picture, that another place gives another one, that the outlines of the range and the headland do not change between noon and midnight, and that the range is never cut off flat. Pictures were inspected at 1200 × 990 and 1200 × 800 for day, golden hour, sunset, dusk and night in four seasons.
+- **Clouds.** The thickest paint of a heaped cloud covers less than 82 % of the sky behind it and a broken deck less than half (`cloudArtwork.test.ts`). The Sun, the Moon, the planets and the brightest stars are still painted after every cloud.
+- **Offline.** The app downloads no landscape artwork any more; a browser case paints mountains and the sea for the first time while offline.
+- **Time slider.** Its colours turn at the calculated sunrise, sunset and civil twilight; `tests/daylight.test.ts` checks their places, their order from 78° south to 70° north in six months, and polar day and night.
+- **Keepsake text.** The place, the direction, the Moon and the weather were inspected in both languages; no line starts with a closing Chinese punctuation mark.
+- **Browser suites.** 218 cases pass in the preinstalled Chromium (desktop, phone emulation and production offline; 41 skip themselves by condition). Firefox and WebKit were not run in this environment and are left to CI.
+- **Inspected by eye** at 1440 × 900, 1280 × 900, 390 × 844 and 360 × 760, in both languages: the main view, all panels, the place, time and share dialogs and the star map page.
+
 ## Bundle budget governance (PR #35)
 
 `npm run build` automatically runs `scripts/check-build.mjs` via the npm

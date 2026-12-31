@@ -124,8 +124,8 @@ const framed = await renderIllustration(canvas, scene, {
   Pattern labels sit on a visible endpoint of an edge that was actually drawn, and are omitted
   when every member is below the horizon or behind the camera. An empty patterns list suppresses
   the built-in patterns; an omitted list keeps them.
-- `ridge` and `sea` are procedural. `city` and `mountains` require a decoded `landscapeArt` image
-  or a host-provided `loadLandscape(request, signal)` (season and light are selected by the engine).
+- `ridge`, `sea` and `city` are procedural. `renderIllustration` paints `mountains` from a decoded
+  `landscapeArt` image or a host-provided `loadLandscape(request, signal)` (season and light are selected by the engine).
   There is no bundled Vite URL or implicit network request. The wait is bounded (10 s by default;
   1–30000 ms configurable), and cancellation or failure is reported before drawing. The catalog
   wait has a 15 s default bound. Hosts should pass the signal into their I/O; uncooperative loaders
@@ -134,7 +134,8 @@ const framed = await renderIllustration(canvas, scene, {
 - Existing apps can use `paintIllustrationPanel` synchronously on an already prepared snapshot and
   decoded artwork, to retain their own overlays and text layout. Elsewhere's postcard uses that
   entry point and the same cover projection (`advanced.createCoverProjection`) as the realistic
-  capture. Rendering requires Canvas 2D: a DOM canvas, or an `OffscreenCanvas` (also inside a
+  capture. Without artwork it paints the mountains, and the headland by the sea, from the seed of the
+  place, so every place has a range of its own. Rendering requires Canvas 2D: a DOM canvas, or an `OffscreenCanvas` (also inside a
   Worker, see [Rendering in a Worker](#rendering-in-a-worker)); pure scene creation needs neither.
 
 ### Errors
@@ -354,8 +355,8 @@ lazy Temporal import is unchanged.
 
 The optional archives, the raw Moon image and the release SHA-256 manifest are produced by the same
 command. The core module has initial independent limits of 750,000 raw and 250,000 gzip bytes, the lite
-module 275,000 raw and 100,000 gzip bytes; catalog
-gzip is capped at 120,000 bytes, the core npm archive at 400,000 bytes, and the optional artwork
+module 300,000 raw and 100,000 gzip bytes; catalog
+gzip is capped at 120,000 bytes, the core npm archive at 430,000 bytes, and the optional artwork
 archive at 5 MB. The separate lunar texture archive is capped at 600,000 bytes. Existing app limits are unchanged. CI checks the SDK on Node 24 on Linux and Windows,
 and the Chromium distribution test serves the actual generated files on an independent host,
 forces the bundled Temporal fallback, renders all four image types, checks diagram positions, custom line pixels, lunar phase area,

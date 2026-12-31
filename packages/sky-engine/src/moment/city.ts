@@ -1,171 +1,184 @@
 import { seededRandom } from '../lib/random';
-import { crown, type LandScene } from './landscape';
-import { clamp01, css, deepen, glowAt, hex, mark, mix, type Rgb } from './paint';
+import { type TreeColours, crown, distantTrees } from './foliage';
+import { type LandLight, heightOf, landLight } from './landLight';
+import { type LandScene, landLayer, mist } from './landscape';
+import { type Point, type Rgb, clamp01, css, deepen, glowAt, hex, lerp, mark, mix, noise1 } from './paint';
 import { seasonalColours } from './seasons';
 
-// Stone, plaster and brick, by day; dusk and night bring them toward the land's shade.
-const FACADES = ['#e2d2b4', '#cf9a74', '#a9b4bf', '#efe3c9', '#b5715a', '#c8bca4', '#8f9fae'].map(hex);
+// A few plasters and stones that sit well together, roofs of tile and slate, and the towers' glass.
+const WALLS = ['#f2e4c8', '#e9cfa4', '#e6b98f', '#dfa488', '#f4ede0', '#d9d3c6', '#c9d3d4'];
+const ROOFS = ['#bd6a48', '#c97c52', '#a9573f', '#8c7168', '#6f8096'];
+const TOWERS = ['#b9c8d6', '#cfd6da', '#9fb3c8', '#e2dccd', '#c4b7a8'];
+const AWNINGS = ['#d0574a', '#4f8c86', '#e0a63f', '#5f78a8'];
 const LAMP = hex('#ffd37e');
 
-interface Block {
+interface Facade {
   x: number;
   w: number;
   h: number;
-  colour: Rgb;
-  kind: number;
+  base: number;
+  /** Distance as air in front of it, 0 near to 1 gone. */
+  air: number;
   seed: number;
 }
 
 /**
- * A riverside city seen from high ground across the water, painted in washes: buildings each at
- * their own depth, paler with distance and gathered around a downtown, lit windows from dusk on,
- * trees and lamps along the quay, and the city's light broken on the river. Everything is below the horizon line and illustrative.
+ * A riverside city seen across the water, painted in layers: hills behind it, towers standing in
+ * the haze of downtown, rows of plastered houses under tiled roofs stepping down to the quay, and
+ * their colours broken on the river. From dusk on the windows light up; in winter there is snow on
+ * the roofs. A place keeps its city as the hours pass. All of it lies below the horizon line and is
+ * illustrative.
  */
 export function paintCity(scene: LandScene, haze: Rgb) {
   const { ctx, width, height, horizonY, unit, palette, day, seed, lightStrength, season } = scene;
   const ground = height - horizonY;
   if (ground < 12 * unit) return;
   const random = seededRandom(seed + 211);
-  const dusk = 1 - day;
   // Lit windows come on through twilight: none by day, most at night.
-  const lit = clamp01(dusk * 1.4 - 0.25);
-  const quay = horizonY + ground * 0.68;
-  const riverTop = quay + Math.max(3 * unit, ground * 0.035);
-
-  // The city from the horizon to the quay, painted far to near in thin slices of depth. Each
-  // building sits at its own depth and the blocks gather and thin across the city, so it reads as
-  // one city seen at a slant rather than as rows of facades.
-  const span = quay - horizonY;
+  const lit = clamp01((1 - day) * 1.4 - 0.25);
   const tones = seasonalColours[season];
-  const park = mix(deepen(palette.landMid, 0.2), hex(tones.turf), 0.15 + 0.55 * day);
+  const land = landLight(scene, mix(haze, palette.landFar, 0.3));
+  const quay = horizonY + ground * 0.7;
+  const riverTop = quay + Math.max(3 * unit, ground * 0.035);
+  const span = quay - horizonY;
   const reflections: { x: number; w: number; colour: Rgb; alpha: number }[] = [];
-  const landmarkX = width * (0.22 + random() * 0.56);
-  const landmarkDepth = 0.55 + random() * 0.15;
-  // Downtown: the towers gather around the landmark and thin out toward the edges of the city.
-  const downtown = (x: number) => 0.5 + 0.9 * Math.exp(-(((x - landmarkX) / (width * 0.24)) ** 2));
-  // Districts: where the blocks crowd and where they open onto streets, squares and parks.
-  const waves = [0, 1, 2].map((i) => ({
-    k: ((2 + i * 3 + random() * 2) * Math.PI) / width,
-    phase: random() * Math.PI * 2,
-    drift: (random() - 0.5) * width * 0.6,
-  }));
-  const crowd = (x: number, d: number) =>
-    waves.reduce((sum, w) => sum + Math.sin((x + w.drift * d) * w.k + w.phase), 0) / 3;
-  const tone = (colour: Rgb, air: number) =>
-    mix(
-      mix(
-        deepen(palette.landMid, 0.15),
-        mix(colour, mix(palette.landLight, palette.glow, 0.2), 0.18),
-        0.12 + 0.88 * day,
-      ),
-      haze,
+  const airAt = (d: number) => 0.06 + 0.78 * (1 - d) ** 1.35;
+
+  // Hills behind the city, the last of them hardly more than air.
+  const rolls = noise1(seed + 213);
+  // How many touches a hill takes depends on the light, so they never draw on the city's own numbers.
+  const brush = seededRandom(seed + 215);
+  for (const [base, swing, scale, air] of [
+    [0.03, 0.16, 260, 0.62],
+    [0.12, 0.18, 170, 0.42],
+  ]) {
+    const crest: Point[] = [];
+    for (let x = -16; x <= width + 16; x += 8)
+      crest.push({ x, y: horizonY + span * (base + swing * rolls(x / (scale * unit) + base * 90)) });
+    const slope = mix(land.lit(land.paints.turf, air), palette.landFar, 0.35);
+    landLayer(
+      scene,
+      crest,
+      {
+        crest: slope,
+        body: mix(slope, haze, 0.3),
+        light: mix(slope, palette.landLight, 0.4),
+        shade: deepen(slope, 0.16),
+        depth: 12 * unit,
+        lightAlpha: 0.4 * lightStrength,
+        marks: 26,
+      },
+      brush,
+    );
+  }
+
+  // Downtown gathers around one landmark and thins toward the edges of the city.
+  const heart = width * (0.26 + random() * 0.48);
+  const downtown = (x: number) => Math.exp(-(((x - heart) / (width * 0.22)) ** 2));
+  const landmark = Math.floor(random() * 3);
+  const storey = Math.min(17 * unit, ground * 0.045);
+  const wander = noise1(seed + 217);
+  const ROWS = 7;
+  for (let row = 0; row < ROWS; row++) {
+    const d = row / (ROWS - 1);
+    const size = lerp(0.34, 1, d ** 1.1);
+    const air = airAt(d);
+    const front = row === ROWS - 1;
+    // The street this row stands on: it rises over the hill behind the river, level at the quay.
+    const street: Point[] = [];
+    for (let x = -24; x <= width + 24; x += 12)
+      street.push({
+        x,
+        y:
+          quay -
+          span * (0.66 * (1 - d) ** 0.92) -
+          span * 0.13 * Math.sin(Math.PI * d) * (wander(x / (230 * unit) + 7) - 0.35) * 2,
+      });
+    const streetAt = heightOf(street);
+
+    // Towers stand behind the third and fifth rows, where the haze still holds them together.
+    if (row === 1 || row === 3) {
+      const towers: Facade[] = [];
+      for (let x = random() * 40 * unit; x < width; x += (0.5 + random() * 1.5) * storey * 3) {
+        const pull = downtown(x);
+        if (random() > pull * 0.85) continue;
+        const base = streetAt(x) + storey * size;
+        const room = base - horizonY - 3 * unit;
+        towers.push({
+          x,
+          w: storey * (1.5 + random() * 1.4) * (0.55 + 0.6 * d),
+          h: Math.min(room, storey * (3 + pull * (4 + random() * 9)) * (0.6 + 0.5 * d)),
+          base,
+          air,
+          seed: Math.floor(random() * 1e6),
+        });
+      }
+      for (const tower of towers.sort((a, b) => b.h - a.h)) {
+        const colour = paintTower(scene, land, tower, lit);
+        reflections.push({ x: tower.x, w: tower.w, colour, alpha: 0.5 - air * 0.4 });
+      }
+    }
+    if (row === 4) {
+      const base = streetAt(heart) + storey * 1.2;
+      const h = Math.min(base - horizonY - 3 * unit, storey * 11);
+      paintLandmark(scene, land, { x: heart, w: h * 0.16, h, base, air, seed: seed + 5 }, landmark, lit);
+    }
+
+    // The mass of the row, so that no sky shows between its houses: shaded walls and courtyards.
+    const mass = deepen(land.lit('#b79c86', air), 0.2 + 0.1 * (1 - day));
+    ctx.fillStyle = css(mass);
+    ctx.beginPath();
+    ctx.moveTo(-24, quay + 2);
+    for (const p of street) ctx.lineTo(p.x, p.y - storey * size * 0.5);
+    ctx.lineTo(width + 24, quay + 2);
+    ctx.fill();
+
+    // Gardens and avenues between the houses.
+    const grove = seededRandom(seed + 230 + row);
+    const leaves: TreeColours = distantTrees(
+      grove() < 0.3 ? land.accents : land.trees,
+      land.lit('#b8c4c8', 0.5),
       air,
     );
-  const airAt = (d: number) => Math.pow(1 - d, 1.4) * 0.85 + 0.1;
-  // The city's fabric: streets and low roofs too small to draw one by one, darkening forward.
-  const fabric = ctx.createLinearGradient(0, horizonY, 0, quay);
-  fabric.addColorStop(0, css(deepen(tone(FACADES[5], airAt(0.05)), 0.18)));
-  fabric.addColorStop(1, css(deepen(tone(FACADES[5], airAt(1)), 0.4)));
-  ctx.fillStyle = fabric;
-  ctx.fillRect(0, horizonY + 1, width, span + 1 * unit);
-
-  const slices = 14;
-  for (let i = 0; i < slices; i++) {
-    const near = i / (slices - 1);
-    const d = 0.05 + 0.95 * near;
-    const gap = (span * 0.95) / (slices - 1);
-    const far = d < 0.12;
-    const scale = Math.max(0.15, d) * ground;
-    // Low buildings packed in the fabric, too small for windows: small faces of mixed stone and
-    // brick, lighter at the roofline, so the ground between towers reads as city.
-    const bit = (4 + d * 9) * unit;
-    const sliceTop = horizonY + span * d - gap;
-    for (let x = -bit + random() * bit; x < width; x += bit * (0.6 + random() * 0.7)) {
-      const y = sliceTop + random() * gap * 1.2;
-      if (y <= horizonY + 2 * unit) continue;
-      const air = airAt((y - horizonY) / span);
-      // Where the city opens up, trees in parks and along avenues instead of roofs.
-      if (d > 0.2 && random() > 0.75 + 0.5 * crowd(x, d)) {
-        ctx.fillStyle = css(mix(deepen(park, random() * 0.25), haze, air));
-        ctx.beginPath();
-        mark(ctx, x + bit / 2, y - bit * 0.3, bit * (0.9 + random() * 0.6), bit * 0.6, 0, 0);
-        ctx.fill();
+    let x = -storey * 2 * random();
+    while (x < width + storey) {
+      const open = wander(x / (90 * unit) + row * 13.7);
+      if (!front && open > 0.64) {
+        const h = storey * size * (1.3 + grove() * 0.8);
+        const y = streetAt(x) + 2 * unit;
+        if (y - h > horizonY + 2 * unit)
+          crown(ctx, x, y, h, grove() < 0.25 ? 'tall' : 'round', leaves, land.plants, grove);
+        x += h * (0.5 + grove() * 0.4);
         continue;
       }
-      const face = tone(FACADES[Math.floor(random() * FACADES.length)], air);
-      const h = Math.min(bit * (0.4 + random() * 0.7), y - horizonY - 1 * unit);
-      const w = bit * (0.6 + random() * 0.6);
-      ctx.fillStyle = css(deepen(face, 0.05 + random() * 0.25));
-      ctx.fillRect(x, y - h, w, h);
-      ctx.fillStyle = css(mix(face, palette.cloudLight, 0.25), 0.5 * day);
-      ctx.fillRect(x, y - h, w * 0.9, 0.8 * unit);
-      if (lit > 0.05 && random() < 0.12 + 0.2 * d) {
-        const size = (0.9 + random() * 0.6) * unit;
-        ctx.fillStyle = css(LAMP, (0.35 + 0.3 * random()) * lit * (1 - air * 0.5));
-        ctx.fillRect(x + w * random() * 0.7, y - h * (0.3 + random() * 0.5), size, size);
+      const w = storey * size * (1.7 + random() * 1.9);
+      const base = front ? quay : streetAt(x + w / 2) + 1 * unit;
+      const floors = front
+        ? 3 + Math.floor(random() * 3)
+        : 2 + Math.floor(random() * 2.4 + downtown(x) * 1.4);
+      const h = Math.min(storey * size * (floors * 0.86 + 0.5), base - horizonY - 4 * unit);
+      if (h > storey * size * 0.8) {
+        const colour = paintHouse(
+          scene,
+          land,
+          { x, w, h, base, air, seed: Math.floor(random() * 1e6) },
+          { floors, lit, street: front },
+        );
+        if (row > ROWS - 4) reflections.push({ x, w, colour, alpha: 0.72 - air * 0.6 });
       }
+      x += w * (random() < 0.8 ? 0.98 : 1.12);
     }
-    // The buildings of this slice, each at its own depth within it.
-    const blocks: (Block & { base: number; air: number })[] = [];
-    for (let x = -20 * unit; x < width + 20 * unit; ) {
-      const shape = random();
-      // Mostly mid-width blocks, some slender towers, some long low halls.
-      const w = (shape < 0.15 ? 0.025 : shape > 0.88 ? 0.14 : 0.04 + random() * 0.06) * scale * (far ? 2 : 1);
-      // Dense downtown, open districts between, and a full frontage along the quay.
-      const busy = 0.15 + 0.55 * crowd(x, d) + 0.45 * (downtown(x) - 0.5) + (i === slices - 1 ? 0.4 : 0);
-      if (random() > busy) {
-        x += w * (0.6 + random() * 1.2);
-        continue;
-      }
-      const base = Math.min(quay, horizonY + span * d + (random() - 0.5) * gap * 1.4);
-      const bd = (base - horizonY) / span;
-      const room = Math.max(2 * unit, base - horizonY - 2 * unit);
-      const tall = random();
-      const reach = far
-        ? 0.04 + tall * 0.06
-        : (shape > 0.88 ? 0.05 + tall * 0.06 : 0.07 + tall * tall * tall * (shape < 0.15 ? 0.6 : 0.42)) *
-          downtown(x + w / 2);
-      blocks.push({
-        x,
-        w,
-        h: Math.min(room, scale * reach) * (0.7 + random() * 0.3),
-        colour: FACADES[Math.floor(random() * FACADES.length)],
-        kind: Math.floor(random() * 4),
-        seed: Math.floor(random() * 1e6),
-        base,
-        air: airAt(bd),
-      });
-      x += w * (0.7 + random() * 0.5);
-    }
-    if (d < landmarkDepth && landmarkDepth <= d + 0.95 / (slices - 1)) {
-      const w = scale * 0.07;
-      const base = horizonY + span * landmarkDepth;
-      blocks.push({
-        x: landmarkX - w / 2,
-        w,
-        // The tallest thing in the city, in pale stone that holds the last light.
-        h: Math.max(2 * unit, base - horizonY - 2 * unit),
-        colour: FACADES[3],
-        kind: 4,
-        seed: seed + 5,
-        base,
-        air: airAt(landmarkDepth),
-      });
-    }
-    // Farther first, then taller behind shorter, so silhouettes overlap like a city.
-    blocks.sort((a, b) => a.base - b.base || b.h - a.h);
-    for (const b of blocks) {
-      const body = tone(b.colour, b.air);
-      paintBuilding(scene, b, b.base, body, b.air, lit, far);
-      if (d > 0.2) reflections.push({ x: b.x, w: b.w, colour: body, alpha: 0.75 - b.air * 0.5 });
-    }
+    // Air settles between one row and the next.
+    if (!front)
+      mist(
+        ctx,
+        Math.min(...street.map((p) => p.y)) + storey * size,
+        width,
+        haze,
+        0.2 * (1 - d) + 0.05,
+        34 * unit,
+      );
   }
-  // Haze lying over the far city, thinning toward the viewer.
-  const air = ctx.createLinearGradient(0, horizonY + 1, 0, horizonY + span * 0.5);
-  air.addColorStop(0, css(haze, 0.35));
-  air.addColorStop(1, css(haze, 0));
-  ctx.fillStyle = air;
-  ctx.fillRect(0, horizonY + 1, width, span * 0.5);
 
   // The quay: an embankment wall in shade, its coping catching the light.
   const wallTop = quay - 1 * unit;
@@ -174,23 +187,20 @@ export function paintCity(scene: LandScene, haze: Rgb) {
   ctx.fillStyle = css(mix(palette.landLight, palette.cloudLight, 0.4), 0.25 + 0.45 * lightStrength);
   ctx.fillRect(0, wallTop, width, 1.2 * unit);
 
+  // The glow of the streets rises between the houses.
+  if (lit > 0.05) mist(ctx, quay - storey * 1.6, width, LAMP, 0.16 * lit, storey * 3.4);
   // Trees along the quay in the season's colours, and lamps between them.
-  const trees = {
-    dark: deepen(mix(palette.landNear, hex(tones.turf), 0.3 * day), 0.2),
-    mid: mix(palette.landNear, hex(tones.turf), 0.25 + 0.5 * day),
-    light: mix(palette.leafLight, hex(tones.leaf), 0.8 * day),
-    bark: deepen(palette.landNear, 0.3),
-  };
-  const size = Math.min(ground * 0.07, quay - horizonY - 4 * unit);
+  const trees = land.trees;
+  const size = Math.min(ground * 0.085, quay - horizonY - 4 * unit);
   const lamps: number[] = [];
   if (size > 4 * unit) {
     const grove = seededRandom(seed + 223);
-    for (let x = grove() * size; x < width + size; x += size * (1.1 + grove() * 0.5)) {
-      if (grove() < 0.15) {
+    for (let x = grove() * size; x < width + size; x += size * (1.3 + grove() * 1.5)) {
+      if (grove() < 0.3) {
         lamps.push(x);
         continue;
       }
-      crown(scene, x, wallTop, size * (0.8 + grove() * 0.35), false, trees, grove);
+      crown(ctx, x, wallTop, size * (0.8 + grove() * 0.35), 'round', trees, land.plants, grove);
     }
   }
   for (const x of lamps) {
@@ -207,7 +217,10 @@ export function paintCity(scene: LandScene, haze: Rgb) {
   // The river: the sky's colour near the far bank, deepening toward the viewer.
   const river = ctx.createLinearGradient(0, riverTop, 0, height);
   river.addColorStop(0, css(mix(palette.horizon, palette.lower, 0.4)));
-  river.addColorStop(1, css(mix(deepen(palette.landNear, 0.2), hex(tones.sea), 0.5 * day)));
+  river.addColorStop(
+    1,
+    css(mix(deepen(palette.landNear, 0.1), mix(hex(tones.sea), palette.upper, 0.35), 0.72 * day)),
+  );
   ctx.fillStyle = river;
   ctx.fillRect(0, riverTop, width, height - riverTop + 1);
   // Buildings in the water: soft vertical washes of their colours, broken by ripples.
@@ -251,6 +264,7 @@ export function paintCity(scene: LandScene, haze: Rgb) {
       }
     ctx.fill();
   }
+  paintBoats();
   // Ripples: light and dark strokes, closer far out, longer near the viewer.
   for (const [colour, alpha] of [
     [mix(palette.lower, palette.cloudLight, 0.5), 0.22],
@@ -272,98 +286,338 @@ export function paintCity(scene: LandScene, haze: Rgb) {
     }
     ctx.fill();
   }
+
+  /** A few small boats, moored or under way, each with a lamp at night. */
+  function paintBoats() {
+    const fleet = seededRandom(seed + 241);
+    const count = 2 + Math.floor(fleet() * 2);
+    for (let i = 0; i < count; i++) {
+      const t = 0.16 + 0.3 * fleet();
+      const s = Math.min(depthOfRiver * 0.42, 30 * unit) * (0.6 + t);
+      const x = width * ((i + 0.2 + fleet() * 0.6) / count);
+      const y = riverTop + depthOfRiver * t + s * 0.2;
+      const hull = land.lit(AWNINGS[Math.floor(fleet() * AWNINGS.length)], 0.06);
+      const way = fleet() < 0.5 ? -1 : 1;
+      ctx.fillStyle = css(deepen(hull, 0.5), 0.3);
+      ctx.beginPath();
+      mark(ctx, x, y + s * 0.16, s * 2.1, s * 0.12);
+      ctx.fill();
+      ctx.fillStyle = css(deepen(hull, 0.1));
+      ctx.beginPath();
+      ctx.moveTo(x - way * s * 0.86, y - s * 0.2);
+      ctx.lineTo(x + way * s, y - s * 0.3);
+      ctx.quadraticCurveTo(x + way * s * 0.82, y + s * 0.1, x + way * s * 0.55, y + s * 0.12);
+      ctx.lineTo(x - way * s * 0.7, y + s * 0.12);
+      ctx.fill();
+      ctx.fillStyle = css(land.snow ?? land.lit('#f4ecdc', 0.04));
+      ctx.fillRect(x - s * 0.42, y - s * 0.52, s * 0.72, s * 0.32);
+      ctx.fillStyle = lit > 0.05 ? css(LAMP, 0.9 * lit) : css(deepen(land.lit('#5d7f94'), 0.1), 0.8);
+      for (let k = 0; k < 3; k++) ctx.fillRect(x - s * 0.36 + k * s * 0.22, y - s * 0.45, s * 0.14, s * 0.15);
+      if (lit > 0.05) glowAt(ctx, x, y - s * 0.3, s * 1.4, LAMP, 0.4 * lit);
+    }
+  }
 }
 
-/** One building: a wash for the front, a darker side away from the light, a roof, and windows. */
-function paintBuilding(
+/** What stands on a front once its wall is laid: rows of windows, some of them lit from dusk on. */
+function windows(
   scene: LandScene,
-  b: Block,
-  base: number,
-  body: Rgb,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  across: number,
+  down: number,
+  wall: Rgb,
   air: number,
   lit: number,
-  far: boolean,
+  random: () => number,
 ) {
+  const { ctx, palette } = scene;
+  const cw = w / across,
+    ch = h / down;
+  const glass = mix(deepen(wall, 0.42), palette.upper, 0.3);
+  // Some houses are asleep, some have every room in use.
+  const awake = 0.3 + random() * 0.5;
+  for (let j = 0; j < down; j++)
+    for (let i = 0; i < across; i++) {
+      const glow = lit > 0.05 && random() < awake;
+      ctx.fillStyle = glow
+        ? css(LAMP, (0.62 + 0.38 * random()) * lit * (1 - air * 0.55))
+        : css(glass, (0.62 + random() * 0.2) * (1 - air * 0.75));
+      ctx.fillRect(x + cw * (i + 0.29), y + ch * (j + 0.24), cw * 0.42, ch * 0.54);
+    }
+}
+
+/** A plastered town house: front, shaded side, roof, chimney, windows and, on the quay, a shop. */
+function paintHouse(
+  scene: LandScene,
+  land: LandLight,
+  b: Facade,
+  { floors, lit, street }: { floors: number; lit: number; street: boolean },
+): Rgb {
   const { ctx, unit, lightX, lightStrength, palette, day } = scene;
   const random = seededRandom(b.seed);
-  const top = base - b.h;
-  const side = far ? 0 : b.w * 0.16;
-  const sideX = lightX >= 0 ? b.x - side : b.x + b.w;
-  // The side turned from the light.
-  if (side) {
-    ctx.fillStyle = css(deepen(body, 0.22 + 0.1 * lightStrength));
-    ctx.beginPath();
-    ctx.moveTo(sideX, base);
-    ctx.lineTo(sideX, top + side * 0.35);
-    ctx.lineTo(sideX + side, top);
-    ctx.lineTo(sideX + side, base);
-    ctx.fill();
-  }
-  // The front, laid wet: lighter at the top where it meets the sky.
-  const front = ctx.createLinearGradient(0, top, 0, base);
-  front.addColorStop(0, css(mix(body, palette.cloudLight, 0.12 * day)));
-  front.addColorStop(1, css(deepen(body, 0.1)));
+  const pick = (list: string[]) => list[Math.floor(random() * random() * list.length * 1.4) % list.length];
+  const wall = land.lit(pick(WALLS), b.air);
+  const roofColour = land.snow
+    ? mix(land.snow, land.lit('#dfe7f0', b.air), 0.6)
+    : land.lit(pick(ROOFS), b.air * 0.92);
+  const style = random();
+  const roofH = Math.min(b.h * 0.34, b.w * (style < 0.45 ? 0.3 : 0.42));
+  const eave = b.base - b.h + roofH;
+  const toLight = lightX >= 0 ? 1 : -1;
+  // The front, a little lighter under the eaves where the sky reaches it.
+  const front = ctx.createLinearGradient(0, eave, 0, b.base);
+  front.addColorStop(0, css(mix(wall, palette.cloudLight, 0.14 * day)));
+  front.addColorStop(1, css(deepen(wall, 0.12 + 0.1 * (1 - day))));
   ctx.fillStyle = front;
-  ctx.beginPath();
-  if (b.kind === 4) {
-    // The city's landmark: a tower that narrows in steps to a spire.
-    const steps = 4;
-    let w = b.w,
-      y = base;
-    const cx = b.x + b.w / 2;
-    for (let i = 0; i < steps; i++) {
-      const h = (b.h * 0.85) / steps;
-      ctx.rect(cx - w / 2, y - h, w, h + 0.5);
-      y -= h;
-      w *= 0.78;
-    }
-    ctx.moveTo(cx - w / 2, y);
-    ctx.lineTo(cx, base - b.h);
-    ctx.lineTo(cx + w / 2, y);
-  } else if (b.kind === 3 && !far) {
-    // An older building with a pitched roof.
-    ctx.rect(b.x, top + b.w * 0.18, b.w, b.h - b.w * 0.18);
-    ctx.moveTo(b.x - 0.5 * unit, top + b.w * 0.2);
-    ctx.lineTo(b.x + b.w / 2, top);
-    ctx.lineTo(b.x + b.w + 0.5 * unit, top + b.w * 0.2);
-  } else if (b.kind === 2 && !far) {
-    // A set-back top.
-    ctx.rect(b.x, top + b.h * 0.18, b.w, b.h * 0.82);
-    ctx.rect(b.x + b.w * 0.18, top, b.w * 0.64, b.h * 0.2);
-  } else ctx.rect(b.x, top, b.w, b.h);
-  ctx.fill();
-  // Pigment pooled at the edges of the wash.
-  ctx.strokeStyle = css(deepen(body, 0.4), 0.2 * (1 - air));
-  ctx.lineWidth = 1.1 * unit;
-  ctx.stroke();
-  // Light on the edge that faces it.
-  if (!far && lightStrength > 0.1) {
-    ctx.fillStyle = css(mix(palette.glow, palette.cloudLight, 0.5), 0.35 * lightStrength * (1 - air));
-    ctx.fillRect(lightX >= 0 ? b.x + b.w - b.w * 0.12 : b.x, top + b.h * 0.1, b.w * 0.12, b.h * 0.9);
+  ctx.fillRect(b.x, eave, b.w, b.base - eave + 1);
+  // The edge that turns from the light, and the shade the eave throws.
+  ctx.fillStyle = css(deepen(wall, 0.5), 0.34 * (1 - b.air));
+  ctx.fillRect(toLight > 0 ? b.x : b.x + b.w * 0.88, eave, b.w * 0.12, b.base - eave);
+  ctx.fillRect(b.x, eave, b.w, Math.max(0.8 * unit, b.h * 0.035));
+
+  const cx = b.x + b.w / 2;
+  if (random() < 0.7) {
+    const stack = b.x + b.w * (0.2 + random() * 0.55);
+    ctx.fillStyle = css(deepen(land.lit('#a8705a', b.air), 0.12));
+    ctx.fillRect(stack, eave - roofH * 1.12, b.w * 0.08, roofH * 0.7);
   }
-  // Windows: a grid of small marks; from dusk on, some of them glow.
-  const cell = Math.max(2.4 * unit, b.w / (3 + Math.floor(random() * 4)));
-  if (far || b.w < 6 * unit) {
-    if (lit > 0.05) {
-      ctx.fillStyle = css(LAMP, 0.55 * lit * (1 - air * 0.5));
-      for (let i = 0; i < 3; i++)
-        if (random() < 0.6) ctx.fillRect(b.x + random() * b.w, top + random() * b.h, 1.2 * unit, 1.2 * unit);
+  ctx.fillStyle = css(roofColour);
+  ctx.beginPath();
+  if (style < 0.45) {
+    // Side-on: a long roof with hipped ends.
+    ctx.moveTo(b.x - b.w * 0.03, eave + 0.6 * unit);
+    ctx.lineTo(b.x + b.w * 0.12, eave - roofH);
+    ctx.lineTo(b.x + b.w * 0.88, eave - roofH);
+    ctx.lineTo(b.x + b.w * 1.03, eave + 0.6 * unit);
+  } else if (style < 0.8) {
+    // End-on: a gable of wall under two slopes.
+    ctx.moveTo(b.x - b.w * 0.03, eave + 0.6 * unit);
+    ctx.lineTo(cx, eave - roofH);
+    ctx.lineTo(b.x + b.w * 1.03, eave + 0.6 * unit);
+  } else {
+    // A mansard: steep below, almost flat above.
+    ctx.moveTo(b.x - b.w * 0.02, eave + 0.6 * unit);
+    ctx.quadraticCurveTo(b.x + b.w * 0.04, eave - roofH * 0.6, b.x + b.w * 0.12, eave - roofH * 0.82);
+    ctx.lineTo(b.x + b.w * 0.88, eave - roofH * 0.82);
+    ctx.quadraticCurveTo(b.x + b.w * 0.96, eave - roofH * 0.6, b.x + b.w * 1.02, eave + 0.6 * unit);
+  }
+  ctx.closePath();
+  ctx.fill();
+  // The slope away from the light, then light along the ridge.
+  ctx.fillStyle = css(deepen(roofColour, land.snow ? 0.2 : 0.34), 0.5 * (1 - b.air * 0.6));
+  ctx.beginPath();
+  if (style >= 0.45 && style < 0.8) {
+    ctx.moveTo(cx, eave - roofH);
+    ctx.lineTo(cx - toLight * b.w * 0.53, eave + 0.6 * unit);
+    ctx.lineTo(cx, eave + 0.6 * unit);
+  } else {
+    const end = cx - toLight * b.w * 0.5;
+    ctx.moveTo(end, eave + 0.6 * unit);
+    ctx.lineTo(cx - toLight * b.w * 0.37, eave - roofH * 0.9);
+    ctx.lineTo(cx - toLight * b.w * 0.28, eave + 0.6 * unit);
+  }
+  ctx.fill();
+  if (lightStrength > 0.1) {
+    ctx.fillStyle = css(mix(palette.glow, palette.cloudLight, 0.5), 0.42 * lightStrength * (1 - b.air));
+    ctx.fillRect(
+      toLight > 0 ? b.x + b.w * 0.94 : b.x,
+      eave + b.h * 0.05,
+      b.w * 0.06,
+      b.base - eave - b.h * 0.05,
+    );
+    if (style < 0.45)
+      ctx.fillRect(b.x + b.w * 0.13, eave - roofH, b.w * 0.74, Math.max(0.6 * unit, roofH * 0.08));
+  }
+
+  const shop = street ? Math.min((b.base - eave) * 0.3, b.w * 0.34) : 0;
+  const across = Math.max(2, Math.min(6, Math.round(b.w / ((b.h - roofH) / floors) / 0.62)));
+  windows(
+    scene,
+    b.x + b.w * 0.05,
+    eave + b.h * 0.04,
+    b.w * 0.9,
+    b.base - eave - shop - b.h * 0.05,
+    across,
+    street ? floors - 1 : floors,
+    wall,
+    b.air,
+    lit,
+    random,
+  );
+  if (shop) {
+    // The shop at street level: glass under a coloured awning, its light spilling onto the quay.
+    const top = b.base - shop;
+    ctx.fillStyle = css(deepen(wall, 0.45), 0.8);
+    ctx.fillRect(b.x + b.w * 0.08, top + shop * 0.26, b.w * 0.84, shop * 0.74);
+    const open = random() < 0.8;
+    if (lit > 0.05 && open) {
+      ctx.fillStyle = css(LAMP, 0.85 * lit);
+      ctx.fillRect(b.x + b.w * 0.14, top + shop * 0.34, b.w * 0.5, shop * 0.5);
+      glowAt(ctx, b.x + b.w * 0.4, b.base, b.w * 0.8, LAMP, 0.4 * lit);
     }
+    if (random() < 0.62) {
+      const awning = land.lit(AWNINGS[Math.floor(random() * AWNINGS.length)], b.air);
+      ctx.fillStyle = css(awning);
+      ctx.beginPath();
+      ctx.moveTo(b.x + b.w * 0.1, top + shop * 0.1);
+      ctx.lineTo(b.x + b.w * 0.9, top + shop * 0.1);
+      ctx.lineTo(b.x + b.w * 0.95, top + shop * 0.42);
+      ctx.lineTo(b.x + b.w * 0.05, top + shop * 0.42);
+      ctx.fill();
+    }
+  }
+  return wall;
+}
+
+/** A tower of downtown: a lit front, a shaded side, bands of windows and one of a few crowns. */
+function paintTower(scene: LandScene, land: LandLight, b: Facade, lit: number): Rgb {
+  const { ctx, unit, lightX, lightStrength, palette, day } = scene;
+  const random = seededRandom(b.seed);
+  const wall = land.lit(TOWERS[Math.floor(random() * TOWERS.length)], b.air);
+  const toLight = lightX >= 0 ? 1 : -1;
+  const crownStyle = random();
+  const cap = crownStyle < 0.4 ? 0 : b.h * (0.06 + random() * 0.08);
+  const top = b.base - b.h + cap;
+  const paint = ctx.createLinearGradient(0, top, 0, b.base);
+  paint.addColorStop(0, css(mix(wall, palette.cloudLight, 0.16 * day)));
+  paint.addColorStop(1, css(mix(wall, palette.landFar, 0.25)));
+  ctx.fillStyle = paint;
+  ctx.beginPath();
+  ctx.rect(b.x, top, b.w, b.h - cap);
+  if (cap && crownStyle < 0.75) ctx.rect(b.x + b.w * 0.18, top - cap * 0.75, b.w * 0.64, cap * 0.8);
+  else if (cap) {
+    ctx.moveTo(b.x + b.w * 0.1, top + 1);
+    ctx.lineTo(b.x + b.w / 2, top - cap);
+    ctx.lineTo(b.x + b.w * 0.9, top + 1);
+  }
+  ctx.fill();
+  ctx.fillStyle = css(deepen(wall, 0.36), 0.62 * (1 - b.air * 0.5));
+  ctx.fillRect(toLight > 0 ? b.x : b.x + b.w * 0.7, top, b.w * 0.3, b.h - cap);
+  if (lightStrength > 0.1) {
+    ctx.fillStyle = css(mix(palette.glow, palette.cloudLight, 0.5), 0.4 * lightStrength * (1 - b.air));
+    ctx.fillRect(toLight > 0 ? b.x + b.w * 0.92 : b.x, top, b.w * 0.08, b.h - cap);
+  }
+  const across = Math.max(2, Math.round(b.w / (6.5 * unit)));
+  const down = Math.max(3, Math.round((b.h - cap) / (8.5 * unit)));
+  windows(
+    scene,
+    b.x + b.w * 0.04,
+    top + b.h * 0.03,
+    b.w * 0.92,
+    (b.h - cap) * 0.95,
+    across,
+    down,
+    wall,
+    b.air,
+    lit,
+    random,
+  );
+  return wall;
+}
+
+/** The one building everybody knows: a church with a steeple, a great dome, or a clock tower. */
+function paintLandmark(scene: LandScene, land: LandLight, b: Facade, kind: number, lit: number) {
+  const { ctx, unit, lightX, lightStrength, palette } = scene;
+  if (b.h < 24 * unit) return;
+  const stone = land.lit('#efe2c6', b.air);
+  const copper = land.snow ?? land.lit(kind === 1 ? '#7fb0a4' : '#6f8096', b.air);
+  const toLight = lightX >= 0 ? 1 : -1;
+  const { x, base, h, w } = b;
+  const block = (left: number, top: number, wide: number, tall: number, colour: Rgb) => {
+    ctx.fillStyle = css(colour);
+    ctx.fillRect(left, top, wide, tall);
+    ctx.fillStyle = css(deepen(colour, 0.4), 0.42);
+    ctx.fillRect(toLight > 0 ? left : left + wide * 0.72, top, wide * 0.28, tall);
+    ctx.fillStyle = css(mix(palette.glow, palette.cloudLight, 0.5), 0.4 * lightStrength);
+    ctx.fillRect(toLight > 0 ? left + wide * 0.93 : left, top, wide * 0.07, tall);
+  };
+  const point = (cx: number, foot: number, wide: number, tall: number) => {
+    for (const shade of [false, true]) {
+      ctx.fillStyle = css(shade ? deepen(copper, 0.36) : copper, shade ? 0.6 : 1);
+      ctx.beginPath();
+      ctx.moveTo(cx - (shade && toLight < 0 ? 0 : wide / 2), foot);
+      ctx.lineTo(cx, foot - tall);
+      ctx.lineTo(cx + (shade && toLight > 0 ? 0 : wide / 2), foot);
+      ctx.fill();
+    }
+  };
+  if (kind === 1) {
+    // A dome on its drum over a long pillared front.
+    const wide = h * 0.62;
+    const top = base - h * 0.42;
+    block(x - wide / 2, top, wide, h * 0.42, stone);
+    block(x - wide * 0.24, top - h * 0.12, wide * 0.48, h * 0.13, stone);
+    const domeFoot = top - h * 0.12;
+    ctx.fillStyle = css(copper);
+    ctx.beginPath();
+    ctx.moveTo(x - wide * 0.24, domeFoot);
+    ctx.bezierCurveTo(
+      x - wide * 0.24,
+      domeFoot - h * 0.3,
+      x + wide * 0.24,
+      domeFoot - h * 0.3,
+      x + wide * 0.24,
+      domeFoot,
+    );
+    ctx.fill();
+    ctx.fillStyle = css(mix(copper, palette.cloudLight, 0.5), 0.45 * lightStrength);
+    ctx.beginPath();
+    mark(ctx, x + toLight * wide * 0.11, domeFoot - h * 0.12, h * 0.16, h * 0.02, toLight * 1.15, 0);
+    ctx.fill();
+    point(x, domeFoot - h * 0.2, h * 0.05, h * 0.16);
+    windows(
+      scene,
+      x - wide * 0.46,
+      top + h * 0.05,
+      wide * 0.92,
+      h * 0.34,
+      9,
+      2,
+      stone,
+      b.air,
+      lit,
+      seededRandom(b.seed),
+    );
     return;
   }
-  const ww = cell * 0.42,
-    wh = cell * 0.55;
-  const glass = mix(deepen(body, 0.3), palette.lower, 0.35);
-  const startY = b.kind === 4 ? base - b.h * 0.8 : top + cell * (b.kind === 3 ? 1.2 : 0.7);
-  for (let y = startY; y < base - cell * 0.9; y += cell * 1.15)
-    for (let x = b.x + cell * 0.3; x < b.x + b.w - ww; x += cell) {
-      const glow = random() < 0.45 + 0.25 * random();
-      if (lit > 0.05 && glow) {
-        ctx.fillStyle = css(
-          mix(LAMP, hex('#ffb35c'), random() * 0.6),
-          (0.6 + 0.4 * random()) * lit * (1 - air * 0.6),
-        );
-      } else ctx.fillStyle = css(glass, (0.35 + random() * 0.3) * (1 - air * 0.7));
-      ctx.fillRect(x, y, ww, wh);
-    }
+  const steeple = kind === 0 ? 0.42 : 0.24;
+  const top = base - h * (1 - steeple);
+  if (kind === 0) {
+    // The nave beside the steeple.
+    const nave = h * 0.42;
+    const left = toLight > 0 ? x - w * 0.4 - nave : x + w * 0.4;
+    block(left, base - h * 0.26, nave, h * 0.26, stone);
+    ctx.fillStyle = css(copper);
+    ctx.beginPath();
+    ctx.moveTo(left - w * 0.1, base - h * 0.255);
+    ctx.lineTo(left + nave * 0.08, base - h * 0.4);
+    ctx.lineTo(left + nave * 0.92, base - h * 0.4);
+    ctx.lineTo(left + nave + w * 0.1, base - h * 0.255);
+    ctx.fill();
+  }
+  block(x - w / 2, top, w, base - top, stone);
+  block(x - w * 0.58, top - h * 0.012, w * 1.16, h * 0.022, stone);
+  point(x, top - h * 0.01, w * 1.02, h * steeple - h * 0.01);
+  // The clock, lit at night.
+  const cy = top + w * 0.72;
+  if (lit > 0.05) glowAt(ctx, x, cy, w * 1.5, LAMP, 0.5 * lit);
+  ctx.fillStyle = css(mix(mix(stone, palette.cloudLight, 0.6), LAMP, lit * 0.8));
+  ctx.beginPath();
+  ctx.ellipse(x, cy, w * 0.3, w * 0.3, 0, 0, Math.PI * 2);
+  ctx.fill();
+  windows(
+    scene,
+    x - w * 0.36,
+    cy + w * 0.6,
+    w * 0.72,
+    Math.max(4 * unit, base - cy - w * 0.8),
+    2,
+    4,
+    stone,
+    b.air,
+    lit,
+    seededRandom(b.seed),
+  );
 }

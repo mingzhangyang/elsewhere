@@ -762,6 +762,7 @@ export default function App({
           timeZone={location.timezone}
           bounds={dayBounds}
           events={sky.events}
+          sunAltitude={sky.sunAltitude}
           tonight={tonight}
           playing={playing}
           following={following}
