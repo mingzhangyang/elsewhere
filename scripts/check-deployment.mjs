@@ -27,10 +27,10 @@ async function check() {
   }
   const html = await home.response.text();
   // Cloudflare features can add scripts to HTML at the edge. Only its JavaScript detections script (bot
-  // detection) is allowed, because public/credits.html discloses it; anything else, such as the Web
-  // Analytics beacon, would contradict the privacy notes.
+  // detection) and its Web Analytics beacon are allowed, because public/credits.html discloses them.
   const injected = [...new Set(html.match(/\/cdn-cgi\/[\w./-]+|static\.cloudflareinsights\.com/g) ?? [])];
-  const disclosed = (path) => path.startsWith('/cdn-cgi/challenge-platform/');
+  const disclosed = (path) =>
+    path.startsWith('/cdn-cgi/challenge-platform/') || path === 'static.cloudflareinsights.com';
   assert.deepEqual(
     injected.filter((path) => !disclosed(path)),
     [],

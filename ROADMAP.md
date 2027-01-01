@@ -219,7 +219,7 @@ Initial targets, carried from the earlier roadmaps; confirm them on the phase 0 
 
 ## Measuring success
 
-The app collects no analytics, and the privacy principle above limits what it may collect. Before phase 4, decide how to measure. Once moment links pass through the Worker, Cloudflare's own aggregate request counts for them give a measure without adding a tracker; anything more needs aggregate counts with no identifiers and no coordinates. Otherwise rely on sessions with users. What to look at:
+The only analytics are Cloudflare's cookie-free visit statistics (page views and loading times), and the privacy principle above limits what the app may collect. Before phase 4, decide how to measure. Once moment links pass through the Worker, Cloudflare's own aggregate request counts for them give a measure without adding a tracker; anything more needs aggregate counts with no identifiers and no coordinates. Otherwise rely on sessions with users. What to look at:
 
 - Moments shared per active visitor, and how many people who open a shared link go on to make their own.
 - Return visits to the planner in the days before a forecast-dependent event.

@@ -90,16 +90,17 @@
     </p>
     <h2>Privacy & controls</h2>
     <p>
-      Elsewhere has no analytics and requires no account. Place search and weather requests send the chosen
-      place or coordinates to Open-Meteo; weather for a device location is requested with coordinates rounded
-      to about 1 km. Device geolocation is requested only when you choose it; elevation is assumed to be sea
-      level because browser altitude uses a different height reference. Exact device coordinates are saved
-      only when you explicitly save that place. Saved places and preferences stay in this browser. Share links
-      include coordinates and the selected time; a device location is rounded to about 10 km unless you choose
-      to share it exactly. Keepsake images print the place name, never coordinates, and are drawn in this
-      browser. Share links carry no interface language; the recipient reads the app in their own. Clouds and
-      precipitation animate in real elapsed time regardless of playback speed. Clouds drift only when cover
-      and wind are high enough for the motion to be visible. Reduced motion freezes that animation.
+      Elsewhere requires no account, and its only analytics are Cloudflare's visit statistics, described
+      below. Place search and weather requests send the chosen place or coordinates to Open-Meteo; weather for
+      a device location is requested with coordinates rounded to about 1 km. Device geolocation is requested
+      only when you choose it; elevation is assumed to be sea level because browser altitude uses a different
+      height reference. Exact device coordinates are saved only when you explicitly save that place. Saved
+      places and preferences stay in this browser. Share links include coordinates and the selected time; a
+      device location is rounded to about 10 km unless you choose to share it exactly. Keepsake images print
+      the place name, never coordinates, and are drawn in this browser. Share links carry no interface
+      language; the recipient reads the app in their own. Clouds and precipitation animate in real elapsed
+      time regardless of playback speed. Clouds drift only when cover and wind are high enough for the motion
+      to be visible. Reduced motion freezes that animation.
     </p>
     <p>
       Production builds cache the local app and assets for offline use after installation, and each painted
@@ -108,7 +109,8 @@
     </p>
     <p>
       The site is hosted on Cloudflare, which receives each request, including your IP address, and adds a
-      small bot-detection script to each page. See
+      small bot-detection script and a visit statistics script (Cloudflare Web Analytics) to each page. The
+      statistics count page views and loading times and use no cookies. See
       <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare's privacy policy</a>.
       <a href="licenses/THIRD-PARTY.txt">Runtime dependency licenses</a>.
     </p>
