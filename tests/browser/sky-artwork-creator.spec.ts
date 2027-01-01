@@ -206,7 +206,11 @@ test('back to sky restores the shared URL, UTC, location and camera', async ({ p
 });
 
 test('leaving for the creator and coming back resumes the explored sky', async ({ page }) => {
-  await page.goto('/');
+  // Three visits to the explorer and three share images take WebKit 13 to 25 s on CI.
+  test.setTimeout(90000);
+  // Still weather: with the live service, that evening's cloud and wind animate the sky, and software
+  // rendering on CI then takes about half a second per frame, slowing every step below.
+  await page.goto('/?scenario=share-clear');
   await page.getByRole('button', { name: /Change location/ }).click();
   await page.getByRole('option', { name: /Tokyo/ }).click();
   await page.getByRole('button', { name: 'Change date and time' }).click();
