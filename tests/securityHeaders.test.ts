@@ -17,6 +17,12 @@ it('lets the app reach exactly the hosts its services use', () => {
   expect(connect.sort()).toEqual(["'self'", ...hosts].sort());
 });
 
+it('runs no script from elsewhere but the visit statistics of Cloudflare', () => {
+  const policy = sharedHeaders()['Content-Security-Policy'].split('; ');
+  const scripts = policy.find((directive) => directive.startsWith('script-src '));
+  expect(scripts).toBe("script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com");
+});
+
 it('stays within the limits of a Cloudflare header file', () => {
   const lines = readFileSync('public/_headers', 'utf8').split(/\r?\n/);
   expect(Math.max(...lines.map((line) => line.length))).toBeLessThanOrEqual(2000);
